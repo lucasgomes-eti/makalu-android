@@ -2,6 +2,7 @@ package eti.lucasgomes.makalu.features.auth.login.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,21 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,7 +41,6 @@ import eti.lucasgomes.makalu.features.auth.login.model.LoginAction
 import eti.lucasgomes.makalu.features.auth.login.model.LoginUiState
 import eti.lucasgomes.makalu.shared.ExcludeFromGeneratedCoverageReport
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LoginScreen(uiState: LoginUiState, onAction: (LoginAction) -> Unit) {
     val keyBoardController = LocalSoftwareKeyboardController.current
@@ -60,13 +58,13 @@ internal fun LoginScreen(uiState: LoginUiState, onAction: (LoginAction) -> Unit)
                 onAction(LoginAction.DismissError)
             }
         }
-        Icon(
-            modifier = Modifier.size(128.dp),
-            painter = painterResource(R.drawable.storefront),
-            contentDescription = stringResource(R.string.accessibility_makalu_logo),
-            tint = colorScheme.primary
+        Image(
+            painterResource(R.drawable.makalu_lockup),
+            contentDescription = stringResource(R.string.app_image_banner),
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.FillWidth
         )
-        Text("Makalu", style = typography.displayLarge)
+        Spacer(Modifier.height(32.dp))
         TextField(
             label = { Text(stringResource(eti.lucasgomes.makalu.components.R.string.email)) },
             modifier = Modifier.fillMaxWidth(),
