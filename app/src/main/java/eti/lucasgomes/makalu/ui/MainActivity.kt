@@ -2,13 +2,14 @@ package eti.lucasgomes.makalu.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.view.ViewTreeObserver
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.lifecycleScope
 import eti.lucasgomes.makalu.shared.navigation.Destination
@@ -28,7 +29,11 @@ class MainActivity : ComponentActivity() {
     private val hasAccessToken = MutableStateFlow<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Must run before super.onCreate() so the starting theme is swapped for Theme.Makalu.
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // A recreated activity (e.g. rotation) shows no splash, so don't hold it for the intro.
+        keepSplashScreenUntilReady(splashScreen, playIntro = savedInstanceState == null)
         loadInitialData()
         openOrderFrom(intent)
         enableEdgeToEdge()
@@ -65,27 +70,33 @@ class MainActivity : ComponentActivity() {
 
     private fun loadInitialData() {
         lifecycleScope.launch {
+            // Always resolves to a non-null value, otherwise the splash screen never leaves.
             hasAccessToken.value = runCatching {
                 dataStore.data.first().accessToken.isNullOrBlank().not()
             }.getOrDefault(false)
         }
+    }
 
-        val content: View = findViewById(android.R.id.content)
-        content.viewTreeObserver.addOnPreDrawListener(
-            object : ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    // Check whether the initial data is ready.
-                    return if (hasAccessToken.value != null) {
-                        // The content is ready. Start drawing.
-                        content.viewTreeObserver.removeOnPreDrawListener(this)
-                        true
-                    } else {
-                        // The content isn't ready. Suspend.
-                        false
-                    }
-                }
-            }
-        )
+    private fun keepSplashScreenUntilReady(splashScreen: SplashScreen, playIntro: Boolean) {
+        // Hold the splash until the initial data is loaded and the logo intro has played, so a
+        // fast load never cuts the animation halfway. While held, the strip keeps looping.
+        val introEndsAt = SystemClock.uptimeMillis() + if (playIntro) SPLASH_INTRO_MS else 0L
+        splashScreen.setKeepOnScreenCondition {
+            // Evaluated before every frame: keep it cheap.
+            hasAccessToken.value == null || SystemClock.uptimeMillis() < introEndsAt
+        }
+        splashScreen.setOnExitAnimationListener { provider ->
+            provider.view.animate()
+                .alpha(0f)
+                .setDuration(SPLASH_EXIT_MS)
+                .withEndAction { provider.remove() }
+                .start()
+        }
+    }
+
+    private companion object {
+        const val SPLASH_INTRO_MS = 800L // logo + wordmark intro in splash_animated.xml
+        const val SPLASH_EXIT_MS = 250L
     }
 
     private companion object {
