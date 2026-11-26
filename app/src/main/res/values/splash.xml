@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Must be a single opaque color. Dark value lives in values-night/splash.xml -->
+    <color name="splash_background">#FBF1DC</color>
+
+    <style name="Theme.Makalu.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <!-- drawable/ = light, drawable-night/ = dark; picked automatically -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_animated</item>
+        <!-- Required on Android 12 (API 31/32) for animated icons; 13+ reads it from the AVD -->
+        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <!-- Your existing app theme (rename if yours is different) -->
+        <item name="postSplashScreenTheme">@style/Theme.Makalu</item>
+    </style>
+</resources>
