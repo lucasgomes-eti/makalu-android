@@ -191,6 +191,12 @@ skipped on configuration changes such as rotation.
 
 [splash.mp4](docs/media/splash.mp4)
 
+[![splash.mp4]()](docs/media/splash.mp4)
+
+[![splash.mp4]](docs/media/splash.mp4)
+
+
+
 ---
 
 ### 🎨 Dynamic color with light and dark themes
