@@ -68,12 +68,6 @@ internal fun LazyItemScope.StoreListItem(store: StoreUiState.Data, onStoreClicke
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            AsyncImage(
-                modifier = Modifier.size(80.dp),
-                model = store.coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop
-            )
         }
     }
 }
