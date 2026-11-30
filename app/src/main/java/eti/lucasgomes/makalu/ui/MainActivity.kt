@@ -95,11 +95,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val NO_ORDER = -1L
         const val SPLASH_INTRO_MS = 800L // logo + wordmark intro in splash_animated.xml
         const val SPLASH_EXIT_MS = 250L
-    }
-
-    private companion object {
-        const val NO_ORDER = -1L
     }
 }
