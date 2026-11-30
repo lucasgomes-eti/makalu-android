@@ -17,7 +17,7 @@
   <img alt="Lines of Code" src="https://sonarqube-lucasgomes-eti.up.railway.app/api/project_badges/measure?project=makalu-android&metric=ncloc&token=sqb_066e2363f6ab15da313b08df8382255b7aad4ecd">
 </p>
 
-<p align="center"><img src="docs/media/hero.png" width="320" /></p>
+<p align="center"><img src="docs/media/hero.png" height="320" /></p>
 
 ---
 
@@ -187,7 +187,7 @@ skipped on configuration changes such as rotation.
 
 `SplashScreen API` · `Animated Vector Drawable` · `DataStore` · `Coroutines`
 
-<video src="https://github.com/user-attachments/assets/e73ca7ae-022b-4347-acbd-ed9d3eea62a7" controls width="300"></video>
+https://github.com/user-attachments/assets/e73ca7ae-022b-4347-acbd-ed9d3eea62a7
 
 ---
 
@@ -206,7 +206,7 @@ animations.
 
 `Material 3 Expressive` · `Dynamic color (Material You)` · `Dark theme` · `Night resource qualifiers`
 
-<p align="center"><video controls width="300"><source src="docs/media/theme.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/ae37e380-b468-46ab-bf53-518aabf8a850
 
 ---
 
@@ -224,7 +224,7 @@ camera, crop it in-app and upload it.
 
 `Ktor Client Auth` · `JWT` · `DataStore` · `Kotlinx Serialization` · `Coil`
 
-<p align="center"><video controls width="300"><source src="docs/media/auth.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/a953b4df-263a-40f8-a41e-91c40ab79474
 
 ---
 
@@ -240,7 +240,7 @@ below possible.
 
 `Maps Compose` · `Fused Location Provider` · `Geocoding API` · `Runtime permissions`
 
-<p align="center"><video controls width="300"><source src="docs/media/address.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/bb2bbe84-8353-44ce-ad34-7e1f759b1af2
 
 ---
 
@@ -255,7 +255,7 @@ surface instead of flat coordinate math. The query stays accurate and can use sp
 
 `PostGIS geography` · `ST_DWithin` · `Ktor` · `Material 3 Expressive pull-to-refresh`
 
-<p align="center"><video controls width="300"><source src="docs/media/stores.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/046d2f08-2e71-44cc-9c84-f98d846835c7
 
 ---
 
@@ -271,7 +271,7 @@ onions").
 
 `Ktor` · `Kotlinx Serialization` · `Server-driven UI` · `BigDecimal money formatting`
 
-<p align="center"><video controls width="300"><source src="docs/media/menu-item.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/fdb7ad49-af17-40f4-99ad-71af3cbf710d
 
 ---
 
@@ -290,7 +290,7 @@ digits, and it does not expose sequential database IDs.
 
 `Ktor` · `Server-side snapshots` · `FF3 format-preserving encryption`
 
-<p align="center"><video controls width="300"><source src="docs/media/checkout.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/583d0c7e-5e09-4133-bd61-b263d5f5a920
 
 ---
 
@@ -325,7 +325,7 @@ How it is built:
 `MQTT 3.1.1 over WSS` · `Foreground Service (specialUse)` · `Notifications` ·
 `StateFlow / SharedFlow` · `Koin`
 
-<p align="center"><video controls width="300"><source src="docs/media/tracking.mp4" type="video/mp4"></video></p>
+https://github.com/user-attachments/assets/9b584ea8-4cc0-412f-818a-736f5b2870d7
 
 ---
 
