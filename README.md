@@ -189,6 +189,8 @@ skipped on configuration changes such as rotation.
 
 <p align="center"><video controls width="300"><source src="docs/media/splash.mp4" type="video/mp4"></video></p>
 
+[splash.mp4](docs/media/splash.mp4)
+
 ---
 
 ### 🎨 Dynamic color with light and dark themes
