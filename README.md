@@ -187,15 +187,7 @@ skipped on configuration changes such as rotation.
 
 `SplashScreen API` · `Animated Vector Drawable` · `DataStore` · `Coroutines`
 
-<p align="center"><video controls width="300"><source src="docs/media/splash.mp4" type="video/mp4"></video></p>
-
-[splash.mp4](docs/media/splash.mp4)
-
-[![splash.mp4]()](docs/media/splash.mp4)
-
-[![splash.mp4]](docs/media/splash.mp4)
-
-
+[[splash.mp4](docs/media/splash.mp4)](https://github.com/user-attachments/assets/e73ca7ae-022b-4347-acbd-ed9d3eea62a7)
 
 ---
 
