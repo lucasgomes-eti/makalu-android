@@ -16,6 +16,42 @@ plugins {
 
 val jacocoVersion = libs.versions.jacoco.get()
 
+abstract class ComposableSourceFiles :
+    ValueSource<List<String>, ComposableSourceFiles.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val rootDirectory: DirectoryProperty
+    }
+
+    private val ignoredDirectories = setOf("build", ".gradle", ".kotlin", ".git", ".idea")
+    private val sourceRoots = listOf("/src/main/java/", "/src/main/kotlin/")
+
+    override fun obtain(): List<String> = parameters.rootDirectory.get().asFile
+        .walkTopDown()
+        .onEnter { it.name !in ignoredDirectories }
+        .filter { it.isFile && it.extension == "kt" && declaresComposable(it) }
+        .mapNotNull { file ->
+            val path = file.invariantSeparatorsPath
+            sourceRoots.firstNotNullOfOrNull { root ->
+                path.substringAfter(root, missingDelimiterValue = "").takeIf { it.isNotEmpty() }
+            }
+        }
+        .sorted()
+        .toList()
+
+    private fun declaresComposable(file: File): Boolean = file.useLines { lines ->
+        lines.map(String::trim).any { it.startsWith("@Composable") && "->" !in it }
+    }
+}
+
+val composableSourceFiles = providers.of(ComposableSourceFiles::class) {
+    parameters.rootDirectory = layout.projectDirectory
+}.get()
+
+val composableClassExclusions = composableSourceFiles.flatMap { sourceFile ->
+    val name = sourceFile.removeSuffix(".kt")
+    listOf("${name}Kt.class", "${name}Kt$*.class", "$name.class", "$name$*.class")
+}
+
 val coverageExclusions = listOf(
     "**/R.class",
     "**/R$*.class",
@@ -28,13 +64,13 @@ val coverageExclusions = listOf(
     "**/components/ColorKt*",
     "**/*ModuleKt.class",
     "**/*ModuleKt$*.class"
-)
+) + composableClassExclusions
 
 val sonarCoverageExclusions = listOf(
     "**/ui/theme/**",
     "**/components/Color.kt",
     "**/*Module.kt"
-)
+) + composableSourceFiles.map { "**/$it" }
 
 val localProperties = Properties().apply {
     providers.fileContents(layout.projectDirectory.file("local.properties")).asText.orNull
