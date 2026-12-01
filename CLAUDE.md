@@ -126,6 +126,20 @@ the mapping file of every shipped build to retrace obfuscated stack traces.
 - Type-safe project accessors are enabled: depend on modules as
   `implementation(projects.features.orders)`.
 - All dependencies go through the version catalog; use the `compose`, `coil`, and `ktor` bundles.
+- Dependency verification: `gradle/verification-metadata.xml` pins the SHA-256 of every artifact
+  and POM/module file, and the build fails on any unknown or changed one. After adding or bumping a
+  dependency or plugin, regenerate it with the tasks CI runs, then review the diff:
+
+  ```bash
+  ./gradlew --write-verification-metadata sha256 --refresh-dependencies --no-configuration-cache \
+      ktlintCheck assembleDebug testDebugUnitTest :shared:test jacocoAggregatedReport \
+      sonarResolver :app:buildRelease lintDebug
+  ```
+
+  Only `-sources`/`-javadoc` jars and Gradle's own `gradle-*-src.zip` are trusted without a
+  checksum (the IDE downloads them during sync). `aapt2`
+  is pinned only for Linux (CI and local builds); building on macOS/Windows needs that platform's
+  `aapt2` jar added.
 
 ## Module architecture
 
