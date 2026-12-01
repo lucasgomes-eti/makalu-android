@@ -52,6 +52,7 @@ val appVersionCode = requiredLocalProperty("VERSION_CODE").map { code ->
 android {
     namespace = "eti.lucasgomes.makalu"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "eti.lucasgomes.makalu"
