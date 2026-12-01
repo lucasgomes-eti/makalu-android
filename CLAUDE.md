@@ -55,15 +55,21 @@ JaCoCo is configured once in the root `build.gradle.kts` for every module except
 ./gradlew :shared:jacocoTestReport                        # JVM module → build/reports/jacoco/test/
 ```
 
-Previews are tagged `@ExcludeFromGeneratedCoverageReport` (`:shared`) so JaCoCo drops them; tag new
-`@Preview` functions too.
+UI is not unit tested, so every source file that declares a `@Composable` is excluded from coverage
+(JaCoCo and Sonar). The root build script finds those files itself (`ComposableSourceFiles`, a
+`ValueSource`, so the configuration cache only breaks when that set of files changes). Keep logic
+you want measured, such as formatters, mappers, and state rules, in files without composables (e.g.
+`MoneyFormatter.kt` beside `Money.kt`). Previews are tagged `@ExcludeFromGeneratedCoverageReport`
+(`:shared`) so JaCoCo drops them; tag new `@Preview` functions too.
 
 ### SonarQube
 
 `./gradlew sonar` runs `jacocoAggregatedReport` and uploads the analysis to the self-hosted
 SonarQube server. The plugin's Android source detection doesn't work
 with AGP 9 built-in Kotlin, so the root build script sets `sonar.sources`/`sonar.tests`/
-`sonar.java.binaries` explicitly; keep `sonarCoverageExclusions` in sync with `coverageExclusions`.
+`sonar.java.binaries` explicitly; keep `sonarCoverageExclusions` (source paths) in sync with
+`coverageExclusions` (class files). Sonar computes Kotlin coverage only from the JaCoCo XML, so
+`jacocoAggregatedReport` shows the same figure the quality gate sees.
 
 ### Required `local.properties` entries
 
