@@ -30,6 +30,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -139,7 +140,9 @@ class ImageCropperViewModelTest {
 
     private suspend fun ImageCropperViewModel.awaitState(
         predicate: (ImageCropperUiState) -> Boolean
-    ) = withContext(Dispatchers.Default) { withTimeout(5_000) { uiState.first(predicate) } }
+    ) = withContext(Dispatchers.Default) {
+        withTimeout(5_000.milliseconds) { uiState.first(predicate) }
+    }
 
     private suspend fun ImageCropperViewModel.awaitLoaded() = awaitState { it.bitmap != null }
 

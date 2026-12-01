@@ -19,9 +19,9 @@ fun BoxScope.ExpressivePullToRefreshIndicator(
     isRefreshing: Boolean
 ) {
     PullToRefreshDefaults.IndicatorBox(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .size(48.dp)
-            .align(Alignment.Companion.TopCenter),
+            .align(Alignment.TopCenter),
         state = pullToRefreshState,
         isRefreshing = isRefreshing,
         containerColor = PullToRefreshDefaults.loadingIndicatorContainerColor,
@@ -32,12 +32,12 @@ fun BoxScope.ExpressivePullToRefreshIndicator(
         ) { refreshing ->
             if (refreshing) {
                 LoadingIndicator(
-                    modifier = Modifier.Companion.size(38.dp),
+                    modifier = Modifier.size(38.dp),
                     color = PullToRefreshDefaults.loadingIndicatorColor
                 )
             } else {
                 LoadingIndicator(
-                    modifier = Modifier.Companion.size(38.dp),
+                    modifier = Modifier.size(38.dp),
                     progress = { pullToRefreshState.distanceFraction },
                     color = PullToRefreshDefaults.loadingIndicatorColor
                 )

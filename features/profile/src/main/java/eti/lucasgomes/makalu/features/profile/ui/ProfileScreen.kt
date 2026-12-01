@@ -131,19 +131,18 @@ internal fun ProfileScreen(uiState: ProfileUiState, onAction: (ProfileAction) ->
             }
         }
         ListItem(
-            headlineContent = { Text(stringResource(R.string.logout)) },
+            modifier = Modifier.clickable(
+                role = Role.Button,
+                onClick = { onAction(ProfileAction.LogoutClicked) }
+            ),
             leadingContent = {
                 Icon(
                     painterResource(R.drawable.exit_to_app),
                     contentDescription = null,
                     tint = colorScheme.onSurface
                 )
-            },
-            modifier = Modifier.Companion.clickable(
-                role = Role.Companion.Button,
-                onClick = { onAction(ProfileAction.LogoutClicked) }
-            )
-        )
+            }
+        ) { Text(stringResource(R.string.logout)) }
     }
 
     if (uiState.isLogoutDialogVisible) {

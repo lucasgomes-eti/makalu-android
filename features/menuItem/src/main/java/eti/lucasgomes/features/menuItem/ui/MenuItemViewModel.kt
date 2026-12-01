@@ -133,8 +133,7 @@ internal class MenuItemViewModel(
                 val newConfig = state.configurations.toMutableMap()
                 val newOptions = newConfig[configKey]?.toMutableList()
                     ?: throw RuntimeException("Invalid state configuration selected")
-                val option = newOptions[optionIndex]
-                when (option) {
+                when (val option = newOptions[optionIndex]) {
                     is OptionUiState.MultipleChoice -> {
                         newOptions[optionIndex] = option.copy(isSelected = !option.isSelected)
                     }

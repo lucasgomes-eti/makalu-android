@@ -6,8 +6,6 @@ import eti.lucasgomes.makalu.features.home.R
 import eti.lucasgomes.makalu.features.home.ui.model.CategoryUiState
 import eti.lucasgomes.makalu.features.home.ui.model.HomeAction
 import eti.lucasgomes.makalu.features.home.ui.model.StoreUiState
-import eti.lucasgomes.makalu.shared.model.CategoryResponse
-import eti.lucasgomes.makalu.shared.model.StoreResponse
 import eti.lucasgomes.makalu.shared.navigation.Destination
 import eti.lucasgomes.makalu.shared.navigation.Navigator
 import eti.lucasgomes.makalu.shared.network.Resource
@@ -54,11 +52,11 @@ class HomeViewModelTest {
         }
         coEvery { homeClient.getCategories() } coAnswers {
             gate.await()
-            Resource.Success(emptyList<CategoryResponse>())
+            Resource.Success(emptyList())
         }
         coEvery { homeClient.getStores(any()) } coAnswers {
             gate.await()
-            Resource.Success(emptyList<StoreResponse>())
+            Resource.Success(emptyList())
         }
 
         val state = createViewModel().uiState.value
@@ -241,7 +239,7 @@ class HomeViewModelTest {
         val gate = CompletableDeferred<Unit>()
         coEvery { homeClient.getStores(any()) } coAnswers {
             gate.await()
-            Resource.Success(emptyList<StoreResponse>())
+            Resource.Success(emptyList())
         }
 
         viewModel.onAction(HomeAction.RefreshStores)

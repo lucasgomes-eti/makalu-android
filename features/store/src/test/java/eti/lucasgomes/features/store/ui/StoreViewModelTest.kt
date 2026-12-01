@@ -13,7 +13,6 @@ import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.shared.model.StoreResponse
 import eti.lucasgomes.makalu.shared.navigation.Destination
 import eti.lucasgomes.makalu.shared.navigation.Navigator
-import eti.lucasgomes.makalu.shared.network.MakaluError
 import eti.lucasgomes.makalu.shared.network.Resource
 import eti.lucasgomes.makalu.testing.MainDispatcherRule
 import io.mockk.coEvery

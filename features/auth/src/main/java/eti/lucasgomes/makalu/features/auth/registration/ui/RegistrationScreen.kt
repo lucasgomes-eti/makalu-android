@@ -1,7 +1,6 @@
 package eti.lucasgomes.makalu.features.auth.registration.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
@@ -31,15 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,16 +46,16 @@ import eti.lucasgomes.makalu.components.pickers.SelectOrCaptureImagePicker
 import eti.lucasgomes.makalu.features.auth.R
 import eti.lucasgomes.makalu.features.auth.registration.model.RegistrationAction
 import eti.lucasgomes.makalu.features.auth.registration.model.RegistrationUiState
+import eti.lucasgomes.makalu.features.auth.ui.PasswordTextField
 import eti.lucasgomes.makalu.shared.ExcludeFromGeneratedCoverageReport
+import eti.lucasgomes.makalu.shared.MAX_PASSWORD_LENGTH
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RegistrationScreen(
     uiState: RegistrationUiState,
     onAction: (RegistrationAction) -> Unit
 ) {
-    val keyBoardController = LocalSoftwareKeyboardController.current
-
     ConfigureTopBar(
         title = stringResource(R.string.registration),
         navigationActions = listOf()
@@ -188,101 +181,33 @@ internal fun RegistrationScreen(
                 imeAction = ImeAction.Next
             )
         )
-        TextField(
-            label = { Text(stringResource(R.string.password)) },
-            enabled = uiState.isLoading.not(),
-            isError = uiState.password.hasError,
-            supportingText = if (uiState.password.hasError) {
-                { Text(uiState.password.error.asString()) }
-            } else {
-                null
-            },
+        PasswordTextField(
+            initialText = uiState.password.text,
+            onTextChange = { onAction(RegistrationAction.PasswordChanged(it)) },
+            label = stringResource(R.string.password),
+            isPasswordVisible = uiState.isPasswordVisible,
+            onToggleVisibility = { onAction(RegistrationAction.ShowPasswordClicked) },
             modifier = Modifier.fillMaxWidth(),
-            value = uiState.password.text,
-            onValueChange = { onAction(RegistrationAction.PasswordChanged(it)) },
-            leadingIcon = {
-                Icon(
-                    painterResource(R.drawable.password),
-                    stringResource(R.string.accessibility_password_icon)
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Next
-            ),
-            visualTransformation = if (uiState.isPasswordVisible.not()) {
-                PasswordVisualTransformation()
-            } else {
-                VisualTransformation.None
-            },
-            trailingIcon = {
-                IconButton(onClick = { onAction(RegistrationAction.ShowPasswordClicked) }) {
-                    Crossfade(uiState.isPasswordVisible) { isPasswordVisible ->
-                        if (isPasswordVisible) {
-                            Icon(
-                                painterResource(R.drawable.visibility_off),
-                                stringResource(R.string.accessibility_hide_password_icon)
-                            )
-                        } else {
-                            Icon(
-                                painterResource(R.drawable.visibility),
-                                stringResource(R.string.accessibility_show_password_icon)
-                            )
-                        }
-                    }
-                }
-            }
+            enabled = uiState.isLoading.not(),
+            error = if (uiState.password.hasError) uiState.password.error.asString() else null,
+            imeAction = ImeAction.Next,
+            maxLength = MAX_PASSWORD_LENGTH
         )
-        TextField(
-            label = { Text(stringResource(R.string.confirm_password)) },
+        PasswordTextField(
+            initialText = uiState.passwordConfirmation.text,
+            onTextChange = { onAction(RegistrationAction.PasswordConfirmationChanged(it)) },
+            label = stringResource(R.string.confirm_password),
+            isPasswordVisible = uiState.isPasswordVisible,
+            onToggleVisibility = { onAction(RegistrationAction.ShowPasswordClicked) },
+            modifier = Modifier.fillMaxWidth(),
             enabled = uiState.isLoading.not(),
-            isError = uiState.passwordConfirmation.hasError,
-            supportingText = if (uiState.passwordConfirmation.hasError) {
-                { Text(uiState.passwordConfirmation.error.asString()) }
+            error = if (uiState.passwordConfirmation.hasError) {
+                uiState.passwordConfirmation.error.asString()
             } else {
                 null
             },
-            modifier = Modifier.fillMaxWidth(),
-            value = uiState.passwordConfirmation.text,
-            onValueChange = { onAction(RegistrationAction.PasswordConfirmationChanged(it)) },
-            leadingIcon = {
-                Icon(
-                    painterResource(R.drawable.password),
-                    stringResource(R.string.accessibility_password_icon)
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
-            visualTransformation = if (uiState.isPasswordVisible.not()) {
-                PasswordVisualTransformation()
-            } else {
-                VisualTransformation.None
-            },
-            trailingIcon = {
-                IconButton(onClick = { onAction(RegistrationAction.ShowPasswordClicked) }) {
-                    Crossfade(uiState.isPasswordVisible) { isPasswordVisible ->
-                        if (isPasswordVisible) {
-                            Icon(
-                                painterResource(R.drawable.visibility_off),
-                                stringResource(R.string.accessibility_hide_password_icon)
-                            )
-                        } else {
-                            Icon(
-                                painterResource(R.drawable.visibility),
-                                stringResource(R.string.accessibility_show_password_icon)
-                            )
-                        }
-                    }
-                }
-            },
-            keyboardActions = KeyboardActions(onDone = {
-                keyBoardController?.hide()
-                onAction(RegistrationAction.CreateAccountClicked)
-            })
+            maxLength = MAX_PASSWORD_LENGTH,
+            onDone = { onAction(RegistrationAction.CreateAccountClicked) }
         )
         Spacer(Modifier.weight(1f))
         ExpressiveLoadingButton(

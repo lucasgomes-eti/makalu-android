@@ -10,6 +10,7 @@ import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -83,7 +84,7 @@ internal class HiveMqRealtimeClient(private val logger: MkLogger) : RealtimeClie
         val current = client ?: return SubscribeResult.Failed
         if (!current.state.isConnected) return SubscribeResult.Failed
         return try {
-            val acknowledged = withTimeoutOrNull(REQUEST_TIMEOUT_MILLIS) {
+            val acknowledged = withTimeoutOrNull(REQUEST_TIMEOUT) {
                 current.subscribeWith()
                     .topicFilter("$key/$channel")
                     .qos(MqttQos.AT_MOST_ONCE)
@@ -104,7 +105,7 @@ internal class HiveMqRealtimeClient(private val logger: MkLogger) : RealtimeClie
         val current = client ?: return
         if (!current.state.isConnected) return
         try {
-            withTimeoutOrNull(REQUEST_TIMEOUT_MILLIS) {
+            withTimeoutOrNull(REQUEST_TIMEOUT) {
                 current.unsubscribeWith().topicFilter("$key/$channel").send().await()
             }
         } catch (exception: CancellationException) {
@@ -128,7 +129,7 @@ internal class HiveMqRealtimeClient(private val logger: MkLogger) : RealtimeClie
         const val KEEP_ALIVE_SECONDS = 60
         const val RECONNECT_INITIAL_DELAY_SECONDS = 1L
         const val RECONNECT_MAX_DELAY_SECONDS = 60L
-        const val REQUEST_TIMEOUT_MILLIS = 10_000L
+        val REQUEST_TIMEOUT = 10_000L.milliseconds
         const val MESSAGE_BUFFER = 64
     }
 }

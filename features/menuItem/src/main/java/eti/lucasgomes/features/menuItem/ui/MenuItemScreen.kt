@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +60,7 @@ import java.math.BigDecimal
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun BoxScope.MenuItemScreen(uiState: MenuItemUiState, onAction: (MenuItemAction) -> Unit) {
+internal fun MenuItemScreen(uiState: MenuItemUiState, onAction: (MenuItemAction) -> Unit) {
     ConfigureFab(
         icon = painterResource(R.drawable.add_shopping_cart),
         contentDescription = "Add do cart icon",
@@ -177,17 +175,16 @@ internal fun BoxScope.MenuItemScreen(uiState: MenuItemUiState, onAction: (MenuIt
                                 QuantityItem(
                                     label = option.label,
                                     additionalPrice = option.additionalPrice,
-                                    amount = option.amount,
-                                    onAmountChanged = {
-                                        onAction(
-                                            MenuItemAction.QuantityChanged(
-                                                config,
-                                                options.indexOf(option),
-                                                it
-                                            )
+                                    amount = option.amount
+                                ) {
+                                    onAction(
+                                        MenuItemAction.QuantityChanged(
+                                            config,
+                                            options.indexOf(option),
+                                            it
                                         )
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
                     }
@@ -288,7 +285,7 @@ private fun MultipleChoiceSection(
 }
 
 @Composable
-private fun LazyItemScope.QuantityItem(
+private fun QuantityItem(
     label: String,
     additionalPrice: BigDecimal,
     amount: Int,

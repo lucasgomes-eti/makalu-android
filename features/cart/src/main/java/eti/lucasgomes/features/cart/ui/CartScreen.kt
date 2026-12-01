@@ -2,7 +2,6 @@ package eti.lucasgomes.features.cart.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,7 +40,7 @@ import eti.lucasgomes.makalu.components.buttons.ExpressiveLoadingTextButton
 import eti.lucasgomes.makalu.components.format.formatMoney
 
 @Composable
-internal fun BoxScope.CartScreen(uiState: CartUiState, onAction: (CartAction) -> Unit) {
+internal fun CartScreen(uiState: CartUiState, onAction: (CartAction) -> Unit) {
     ConfigureTopBar(
         "Cart",
         navigationActions = listOf(

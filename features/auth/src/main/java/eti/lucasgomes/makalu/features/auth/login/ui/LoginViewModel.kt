@@ -54,7 +54,7 @@ class LoginViewModel(private val authClient: AuthClient, private val navigator: 
             state.copy(
                 password = state.password.copy(
                     text = text,
-                    UiText.Empty
+                    error = UiText.Empty
                 )
             )
         }

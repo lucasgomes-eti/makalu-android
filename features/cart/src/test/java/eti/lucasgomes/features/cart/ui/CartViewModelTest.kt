@@ -325,7 +325,7 @@ class CartViewModelTest {
         val gate = CompletableDeferred<Unit>()
         coEvery { cartClient.submitOrder(any()) } coAnswers {
             gate.await()
-            Resource.Success(orderResponse(77L))
+            Resource.Success(orderResponse(30L))
         }
         val viewModel = createViewModel()
 
