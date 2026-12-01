@@ -71,7 +71,6 @@ private fun SelectOrCaptureImagePickerComponent(
     ModalBottomSheet(onDismissRequest = onDismissRequest) {
         Column {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.select_image_from_gallery)) },
                 leadingContent = {
                     Icon(
                         painterResource(R.drawable.image),
@@ -79,14 +78,13 @@ private fun SelectOrCaptureImagePickerComponent(
                         tint = colorScheme.onSurface
                     )
                 },
-                modifier = Modifier.Companion.clickable(
-                    role = Role.Companion.Button,
+                modifier = Modifier.clickable(
+                    role = Role.Button,
                     onClick = onSelectGalleryImage
                 )
-            )
+            ) { Text(stringResource(R.string.select_image_from_gallery)) }
             HorizontalDivider()
             ListItem(
-                headlineContent = { Text(stringResource(R.string.capture_image_with_camera)) },
                 leadingContent = {
                     Icon(
                         painterResource(R.drawable.camera),
@@ -94,11 +92,11 @@ private fun SelectOrCaptureImagePickerComponent(
                         tint = colorScheme.onSurface
                     )
                 },
-                modifier = Modifier.Companion.clickable(
-                    role = Role.Companion.Button,
+                modifier = Modifier.clickable(
+                    role = Role.Button,
                     onClick = onCaptureCameraImage
                 )
-            )
+            ) { Text(stringResource(R.string.capture_image_with_camera)) }
         }
     }
 }

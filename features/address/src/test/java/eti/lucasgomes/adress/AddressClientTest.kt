@@ -57,9 +57,11 @@ class AddressClientTest {
     private fun component(longName: String, vararg types: String) =
         """{"long_name": "$longName", "types": [${types.joinToString { "\"$it\"" }}]}"""
 
-    private fun geocodeJson(vararg results: List<String>) = """{"results": [${results.joinToString {
-        """{"address_components": [${it.joinToString()}]}"""
-    }}]}"""
+    private fun geocodeJson(vararg results: List<String>) = """{"results": [${
+        results.joinToString {
+            """{"address_components": [${it.joinToString()}]}"""
+        }
+    }]}"""
 
     private fun HttpRequestData.jsonBody(): JsonObject =
         testJson.parseToJsonElement((body as TextContent).text).jsonObject
@@ -211,8 +213,8 @@ class AddressClientTest {
         client.saveAddress(request)
 
         assertEquals(HttpMethod.Post, captured!!.method)
-        assertEquals("/addresses", captured!!.url.encodedPath)
-        assertRequestBody(captured!!.jsonBody())
+        assertEquals("/addresses", captured.url.encodedPath)
+        assertRequestBody(captured.jsonBody())
     }
 
     @Test
@@ -258,8 +260,8 @@ class AddressClientTest {
         client.updateAddress(request, 7)
 
         assertEquals(HttpMethod.Put, captured!!.method)
-        assertEquals("/addresses/7", captured!!.url.encodedPath)
-        assertRequestBody(captured!!.jsonBody())
+        assertEquals("/addresses/7", captured.url.encodedPath)
+        assertRequestBody(captured.jsonBody())
     }
 
     @Test
@@ -294,7 +296,7 @@ class AddressClientTest {
         client.getSelfAddress()
 
         assertEquals(HttpMethod.Get, captured!!.method)
-        assertEquals("/addresses", captured!!.url.encodedPath)
+        assertEquals("/addresses", captured.url.encodedPath)
     }
 
     @Test

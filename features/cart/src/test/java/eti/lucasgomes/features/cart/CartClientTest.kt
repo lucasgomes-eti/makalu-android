@@ -120,7 +120,7 @@ class CartClientTest {
         client.getByStore(STORE_ID)
 
         assertEquals(HttpMethod.Get, captured!!.method)
-        assertEquals("/stores/5/cart", captured!!.url.encodedPath)
+        assertEquals("/stores/5/cart", captured.url.encodedPath)
     }
 
     @Test
@@ -149,7 +149,7 @@ class CartClientTest {
         client.deleteByItem(STORE_ID, 9L)
 
         assertEquals(HttpMethod.Delete, captured!!.method)
-        assertEquals("/stores/5/cart/items/9", captured!!.url.encodedPath)
+        assertEquals("/stores/5/cart/items/9", captured.url.encodedPath)
     }
 
     @Test
@@ -183,7 +183,7 @@ class CartClientTest {
         client.deleteAllItemsByStore(STORE_ID)
 
         assertEquals(HttpMethod.Delete, captured!!.method)
-        assertEquals("/stores/5/cart/items", captured!!.url.encodedPath)
+        assertEquals("/stores/5/cart/items", captured.url.encodedPath)
     }
 
     @Test
@@ -212,8 +212,8 @@ class CartClientTest {
         client.submitOrder(CreateOrderRequest(storeId = STORE_ID, cartId = 42L))
 
         assertEquals(HttpMethod.Post, captured!!.method)
-        assertEquals("/orders", captured!!.url.encodedPath)
-        val body = Json.parseToJsonElement((captured!!.body as TextContent).text)
+        assertEquals("/orders", captured.url.encodedPath)
+        val body = Json.parseToJsonElement((captured.body as TextContent).text)
         assertEquals(
             JsonObject(mapOf("store_id" to JsonPrimitive(5), "cart_id" to JsonPrimitive(42))),
             body

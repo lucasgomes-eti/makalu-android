@@ -38,6 +38,7 @@ kotlin {
         }
 
     val generateConfig by tasks.registering {
+        description = "Generate MakaluConfig file"
         val outputDir = layout.buildDirectory.dir("generated/source/config")
 
         inputs.property("baseUrl", baseUrl)

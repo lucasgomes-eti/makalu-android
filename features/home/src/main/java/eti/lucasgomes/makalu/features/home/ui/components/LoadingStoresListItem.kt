@@ -16,13 +16,13 @@ import eti.lucasgomes.makalu.features.home.R
 @Composable
 internal fun LazyItemScope.LoadingStoresListItem() {
     Column(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .fillMaxWidth()
             .animateItem(),
-        horizontalAlignment = Alignment.Companion.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column {
-            Spacer(Modifier.Companion.height(120.dp))
+            Spacer(Modifier.height(120.dp))
             Text(stringResource(R.string.loading_stores_in_your_area))
         }
     }

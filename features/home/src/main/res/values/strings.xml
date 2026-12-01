@@ -2,7 +2,6 @@
 <resources>
     <string name="accessibility_search_store">Search store icon</string>
     <string name="accessibility_arrow_right_icon">Arrow right icon</string>
-    <string name="accessibility_sort_icon">Sort icon</string>
     <string name="loading_stores_in_your_area">Loading stores in your area</string>
     <string name="accessibility_store_image">Store image</string>
     <string name="no_stores_found">No stores found</string>
@@ -12,6 +11,5 @@
     <string name="login">Login</string>
     <string name="dismiss">Dismiss</string>
     <string name="loading_address">Loading Address…</string>
-    <string name="all">All</string>
     <string name="add_a_delivery_address">Add a delivery address</string>
 </resources>

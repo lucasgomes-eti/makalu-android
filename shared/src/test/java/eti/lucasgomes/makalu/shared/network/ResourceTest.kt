@@ -25,7 +25,7 @@ class ResourceTest {
     fun `map keeps the error and skips the transform on error`() {
         val resource: Resource<Int> = Resource.Error(error)
 
-        val result = resource.map<Int, Int> {
+        val result = resource.map {
             fail("transform should not run")
             it
         }

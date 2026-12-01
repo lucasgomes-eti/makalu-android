@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +24,7 @@ import eti.lucasgomes.makalu.shared.ExcludeFromGeneratedCoverageReport
 
 @Composable
 fun CardItem(
-    modifier: Modifier = Modifier.height(80.dp),
+    modifier: Modifier = Modifier,
     contentWeight: Float? = null,
     onClick: (() -> Unit)? = null,
     headlineContent: @Composable ColumnScope.() -> Unit,
@@ -35,7 +36,7 @@ fun CardItem(
         onClick = onClick
     ) {
         Row(
-            modifier = modifier,
+            modifier = modifier.defaultMinSize(minHeight = 80.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -90,7 +91,7 @@ private fun SurfaceWithOptionalClick(
 }
 
 @Composable
-@Preview()
+@Preview
 @ExcludeFromGeneratedCoverageReport
 private fun CardItemPreview() {
     CardItem(modifier = Modifier.height(80.dp), headlineContent = {

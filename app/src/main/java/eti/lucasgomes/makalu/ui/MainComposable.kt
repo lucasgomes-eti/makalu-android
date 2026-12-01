@@ -1,6 +1,5 @@
 package eti.lucasgomes.makalu.ui
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,7 +21,6 @@ import eti.lucasgomes.makalu.ui.appScaffold.TopBar
 import eti.lucasgomes.makalu.ui.theme.MakaluTheme
 import org.koin.compose.koinInject
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainComposable(hasAccessToken: Boolean) {
     MakaluTheme {

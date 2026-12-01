@@ -18,16 +18,16 @@ import eti.lucasgomes.makalu.features.home.R
 @Composable
 internal fun LazyItemScope.NoStoresListItem() {
     Column(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .fillMaxWidth()
             .animateItem(),
-        horizontalAlignment = Alignment.Companion.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column {
             Icon(
                 painterResource(R.drawable.store),
                 contentDescription = stringResource(R.string.accessibility_store_image),
-                modifier = Modifier.Companion.size(128.dp),
+                modifier = Modifier.size(128.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(stringResource(R.string.no_stores_found))
