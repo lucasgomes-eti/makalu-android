@@ -1,8 +1,10 @@
 package eti.lucasgomes.makalu.features.profile.ui
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import eti.lucasgomes.makalu.components.CameraCaptureManager
+import eti.lucasgomes.makalu.components.R as ComponentsR
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.components.ext.withViewModelScope
 import eti.lucasgomes.makalu.features.profile.ProfileClient
@@ -108,7 +110,19 @@ class ProfileViewModel(
     }
 
     private fun onCameraImageTaken(isImageSaved: Boolean) = withViewModelScope {
-        if (isImageSaved) openImagePreview(cameraCaptureManager.imageUri.toString())
+        if (!isImageSaved) return@withViewModelScope
+        val uri = cameraCaptureManager.imageUri
+        if (uri == null) {
+            showCameraError(ComponentsR.string.camera_photo_lost)
+        } else {
+            openImagePreview(uri.toString())
+        }
+    }
+
+    private fun showCameraError(@StringRes message: Int) {
+        _uiState.update { state ->
+            state.copy(isImagePickerVisible = false, generalError = UiText.StringResource(message))
+        }
     }
 
     private fun onGalleryImageObtained(uri: Uri?) = withViewModelScope {
@@ -161,9 +175,10 @@ class ProfileViewModel(
         launchCamera: (Uri) -> Unit
     ) = withViewModelScope {
         if (isGranted) {
-            cameraCaptureManager.capture(PROFILE_PIC_TEMP_FILE_PREFIX) {
+            val isCameraLaunched = cameraCaptureManager.capture(PROFILE_PIC_TEMP_FILE_PREFIX) {
                 launchCamera(it)
             }
+            if (!isCameraLaunched) showCameraError(ComponentsR.string.camera_unavailable)
         } else {
             _uiState.update { state -> state.copy(isPermissionDeniedDialogVisible = true) }
         }

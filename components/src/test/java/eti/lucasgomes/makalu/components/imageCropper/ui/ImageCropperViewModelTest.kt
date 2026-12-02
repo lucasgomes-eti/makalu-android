@@ -313,18 +313,34 @@ class ImageCropperViewModelTest {
     }
 
     @Test
-    fun `saved camera image without a captured uri only hides the picker`() = runTest {
-        every { cameraCaptureManager.imageUri } returns null
+    fun `saved camera image without a captured uri hides the picker and shows an error`() =
+        runTest {
+            every { cameraCaptureManager.imageUri } returns null
+            val viewModel = viewModel()
+            viewModel.awaitLoaded()
+            viewModel.onAction(ImageCropperAction.AddImageClicked)
+
+            viewModel.onAction(ImageCropperAction.CameraImageTaken(isImageSaved = true))
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isImagePickerVisible)
+            assertSame(initialBitmap, state.bitmap)
+            assertEquals(UiText.StringResource(R.string.camera_photo_lost), state.error)
+            verify(exactly = 1) { ImageDecoder.createSource(any<ContentResolver>(), any<Uri>()) }
+        }
+
+    @Test
+    fun `camera that cannot be opened hides the picker and shows an error`() = runTest {
+        coEvery { cameraCaptureManager.capture(any(), any()) } returns false
         val viewModel = viewModel()
         viewModel.awaitLoaded()
         viewModel.onAction(ImageCropperAction.AddImageClicked)
 
-        viewModel.onAction(ImageCropperAction.CameraImageTaken(isImageSaved = true))
+        viewModel.onAction(ImageCropperAction.PermissionLauncherResultReceived(true) {})
 
         val state = viewModel.uiState.value
         assertFalse(state.isImagePickerVisible)
-        assertSame(initialBitmap, state.bitmap)
-        verify(exactly = 1) { ImageDecoder.createSource(any<ContentResolver>(), any<Uri>()) }
+        assertEquals(UiText.StringResource(R.string.camera_unavailable), state.error)
     }
 
     @Test
@@ -333,6 +349,7 @@ class ImageCropperViewModelTest {
             val cameraUri = Uri.parse("content://eti.lucasgomes.makalu.provider/cache/camera.jpg")
             coEvery { cameraCaptureManager.capture(any(), any()) } coAnswers {
                 secondArg<(Uri) -> Unit>().invoke(cameraUri)
+                true
             }
             val launched = mutableListOf<Uri>()
             val viewModel = viewModel()

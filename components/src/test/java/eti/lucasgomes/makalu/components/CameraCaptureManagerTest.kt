@@ -1,6 +1,7 @@
 package eti.lucasgomes.makalu.components
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -15,9 +16,9 @@ import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -82,8 +83,9 @@ class CameraCaptureManagerTest {
         val launched = mutableListOf<Uri>()
         val manager = manager()
 
-        manager.capture("prefix_") { launched += it }
+        val isLaunched = manager.capture("prefix_") { launched += it }
 
+        assertTrue(isLaunched)
         assertEquals(listOf(providedUri), launched)
         assertEquals(providedUri, manager.imageUri)
     }
@@ -93,13 +95,21 @@ class CameraCaptureManagerTest {
         val launched = mutableListOf<Uri>()
         val manager = manager()
 
-        try {
-            manager.capture("prefix_") { launched += it }
-            fail("Expected capture to throw")
-        } catch (expected: IllegalArgumentException) {
-        }
+        val isLaunched = manager.capture("prefix_") { launched += it }
 
+        assertFalse(isLaunched)
         assertTrue(launched.isEmpty())
+        assertNull(manager.imageUri)
+    }
+
+    @Test
+    fun `capture fails when no app can take the picture`() = runTest {
+        stubFileProvider()
+        val manager = manager()
+
+        val isLaunched = manager.capture("prefix_") { throw ActivityNotFoundException() }
+
+        assertFalse(isLaunched)
         assertNull(manager.imageUri)
     }
 }
