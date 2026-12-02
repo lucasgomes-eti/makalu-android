@@ -2,6 +2,7 @@ package eti.lucasgomes.features.cart.ui
 
 import androidx.lifecycle.ViewModel
 import eti.lucasgomes.features.cart.CartClient
+import eti.lucasgomes.features.cart.R
 import eti.lucasgomes.features.cart.model.CreateOrderRequest
 import eti.lucasgomes.makalu.components.ItemConfigurationUiState
 import eti.lucasgomes.makalu.components.ItemOptionUiState
@@ -38,6 +39,7 @@ internal class CartViewModel(
             is CartAction.RemoveItemClicked -> onRemoveItemClicked(action.cartItemId)
             CartAction.DeleteAllItemsClicked -> onDeleteAllItemsClicked()
             CartAction.MakeOrderClicked -> onMakeOrderClicked()
+            CartAction.DismissError -> onDismissError()
         }
     }
 
@@ -79,7 +81,7 @@ internal class CartViewModel(
                         )
                     },
                     address = response.deliveryAddressLine?.let { text -> UiText.PlainText(text) }
-                        ?: UiText.PlainText("Address not found"),
+                        ?: UiText.StringResource(R.string.cart_address_not_found),
                     deliveryFee = response.total.deliveryFee,
                     totalPrice = response.total.total
                 )
@@ -88,12 +90,12 @@ internal class CartViewModel(
     }
 
     private fun onRemoveItemClicked(cartItemId: Long) = withViewModelScope {
+        val state = uiState.value
+        if (state !is CartUiState.Data || !state.canRemove(cartItemId)) return@withViewModelScope
         setItemRemoving(cartItemId, true)
         cartClient.deleteByItem(storeId, cartItemId).onError { error ->
             setItemRemoving(cartItemId, false)
-            _uiState.update {
-                CartUiState.Error(generalError = UiText.PlainText(error.formatedMessage))
-            }
+            setGeneralError(UiText.PlainText(error.formatedMessage))
         }.onSuccess { response ->
             _uiState.update { state ->
                 if (state is CartUiState.Data) {
@@ -104,6 +106,7 @@ internal class CartViewModel(
                         ?: return@update state
                     state.copy(
                         items = state.items.toMutableList().apply { removeAt(index) },
+                        deliveryFee = response.total.deliveryFee,
                         totalPrice = response.total.total
                     )
                 } else {
@@ -123,7 +126,8 @@ internal class CartViewModel(
                         } else {
                             item
                         }
-                    }
+                    },
+                    generalError = UiText.Empty
                 )
             } else {
                 state
@@ -132,11 +136,12 @@ internal class CartViewModel(
     }
 
     private fun onDeleteAllItemsClicked() = withViewModelScope {
-        if (uiState.value !is CartUiState.Data) return@withViewModelScope
+        val cart = uiState.value
+        if (cart !is CartUiState.Data || cart.isBusy) return@withViewModelScope
         _uiState.update { CartUiState.Loading }
         cartClient.deleteAllItemsByStore(storeId).onError { error ->
             _uiState.update {
-                CartUiState.Error(generalError = UiText.PlainText(error.formatedMessage))
+                cart.copy(generalError = UiText.PlainText(error.formatedMessage))
             }
         }.onSuccess {
             _uiState.update { CartUiState.Empty }
@@ -145,16 +150,23 @@ internal class CartViewModel(
 
     private fun onMakeOrderClicked() = withViewModelScope {
         val state = uiState.value
-        if (state !is CartUiState.Data || state.isMakingOrder) return@withViewModelScope
+        if (state !is CartUiState.Data || state.isBusy) return@withViewModelScope
         val request = cartId?.let {
             CreateOrderRequest(storeId = storeId, cartId = it)
         } ?: return@withViewModelScope
 
-        _uiState.update { state.copy(isMakingOrder = true) }
+        _uiState.update { state.copy(isMakingOrder = true, generalError = UiText.Empty) }
 
         cartClient.submitOrder(request).onError { error ->
-            _uiState.update {
-                CartUiState.Error(generalError = UiText.PlainText(error.formatedMessage))
+            _uiState.update { current ->
+                if (current is CartUiState.Data) {
+                    current.copy(
+                        isMakingOrder = false,
+                        generalError = UiText.PlainText(error.formatedMessage)
+                    )
+                } else {
+                    current
+                }
             }
         }.onSuccess { response ->
             orderTracking.onOrderPlaced(response.id)
@@ -162,6 +174,16 @@ internal class CartViewModel(
                 Destination.Screen.OderDetail(response.id),
                 navOptions = NavOptions(popUpTo = PopUpToOptions(Destination.Graph.Root))
             )
+        }
+    }
+
+    private fun onDismissError() = withViewModelScope {
+        setGeneralError(UiText.Empty)
+    }
+
+    private fun setGeneralError(error: UiText) {
+        _uiState.update { state ->
+            if (state is CartUiState.Data) state.copy(generalError = error) else state
         }
     }
 }
