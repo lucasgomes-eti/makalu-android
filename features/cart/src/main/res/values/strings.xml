@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cart_title">Cart</string>
+    <string name="cart_items">Items</string>
+    <string name="cart_address">Address</string>
+    <string name="cart_address_not_found">Address not found</string>
     <string name="cart_total">Total</string>
     <string name="cart_delivery_fee">Delivery fee: %1$s</string>
     <string name="cart_make_order">Make order - %1$s</string>
+    <string name="cart_empty">Your cart is empty</string>
+    <string name="cart_remove_item">Remove</string>
+    <string name="cart_delete_all_items">Delete all items</string>
+    <string name="cart_location_icon">Location icon</string>
+    <string name="cart_money_icon">Money icon</string>
+    <string name="cart_empty_icon">Empty cart icon</string>
 </resources>

@@ -6,4 +6,6 @@ sealed interface CartAction {
     data object DeleteAllItemsClicked : CartAction
 
     data object MakeOrderClicked : CartAction
+
+    data object DismissError : CartAction
 }

@@ -1,6 +1,7 @@
 package eti.lucasgomes.features.cart.ui
 
 import eti.lucasgomes.features.cart.CartClient
+import eti.lucasgomes.features.cart.R
 import eti.lucasgomes.features.cart.STORE_ID
 import eti.lucasgomes.features.cart.cartItemResponse
 import eti.lucasgomes.features.cart.cartResponse
@@ -28,6 +29,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -154,7 +156,10 @@ class CartViewModelTest {
 
         val viewModel = createViewModel()
 
-        assertEquals(UiText.PlainText("Address not found"), dataState(viewModel).address)
+        assertEquals(
+            UiText.StringResource(R.string.cart_address_not_found),
+            dataState(viewModel).address
+        )
     }
 
     @Test
@@ -223,6 +228,88 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `remove item success updates the delivery fee`() = runTest {
+        givenCart()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } returns Resource.Success(
+            cartResponse(
+                items = listOf(cartItemResponse(id = 2L)),
+                deliveryFee = BigDecimal("7.00")
+            )
+        )
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+
+        assertEquals(BigDecimal("7.00"), dataState(viewModel).deliveryFee)
+    }
+
+    @Test
+    fun `remove item failure keeps the cart, resets the item and shows the error`() = runTest {
+        givenCart()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } returns Resource.Error(testError)
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+
+        val state = dataState(viewModel)
+        assertEquals(listOf(1L, 2L), state.items.map { it.id })
+        assertFalse(state.isRemovingAnyItem)
+        assertEquals(UiText.PlainText("MK-1 - boom"), state.generalError)
+    }
+
+    @Test
+    fun `remove item is ignored while that item is already being removed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } coAnswers {
+            gate.await()
+            Resource.Success(cartResponse(items = listOf(cartItemResponse(id = 2L))))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+
+        coVerify(exactly = 1) { cartClient.deleteByItem(STORE_ID, 1L) }
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `remove item is ignored while an order is being placed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.submitOrder(any()) } coAnswers {
+            gate.await()
+            Resource.Success(orderResponse(77L))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.MakeOrderClicked)
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+
+        coVerify(exactly = 0) { cartClient.deleteByItem(any(), any()) }
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `remove item clears the previous error`() = runTest {
+        givenCart()
+        coEvery { cartClient.submitOrder(any()) } returns Resource.Error(testError)
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } coAnswers {
+            gate.await()
+            Resource.Success(cartResponse(items = listOf(cartItemResponse(id = 2L))))
+        }
+        val viewModel = createViewModel()
+        viewModel.onAction(CartAction.MakeOrderClicked)
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+
+        assertEquals(UiText.Empty, dataState(viewModel).generalError)
+        gate.complete(Unit)
+    }
+
+    @Test
     fun `remove item success with an empty cart response shows empty state`() = runTest {
         givenCart()
         coEvery { cartClient.deleteByItem(STORE_ID, 1L) } returns
@@ -248,14 +335,14 @@ class CartViewModelTest {
     }
 
     @Test
-    fun `remove item success outside data state keeps the current state`() = runTest {
+    fun `remove item is ignored when the cart is not loaded`() = runTest {
         givenCart(cartResponse(items = emptyList()))
-        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } returns Resource.Success(cartResponse())
         val viewModel = createViewModel()
 
         viewModel.onAction(CartAction.RemoveItemClicked(1L))
 
         assertEquals(CartUiState.Empty, viewModel.uiState.value)
+        coVerify(exactly = 0) { cartClient.deleteByItem(any(), any()) }
     }
 
     @Test
@@ -298,14 +385,53 @@ class CartViewModelTest {
     }
 
     @Test
-    fun `delete all failure shows error with formatted message`() = runTest {
+    fun `delete all failure restores the cart and shows the error`() = runTest {
         givenCart()
         coEvery { cartClient.deleteAllItemsByStore(STORE_ID) } returns Resource.Error(testError)
         val viewModel = createViewModel()
+        val before = dataState(viewModel)
 
         viewModel.onAction(CartAction.DeleteAllItemsClicked)
 
-        assertEquals(CartUiState.Error(UiText.PlainText("MK-1 - boom")), viewModel.uiState.value)
+        assertEquals(
+            before.copy(generalError = UiText.PlainText("MK-1 - boom")),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
+    fun `delete all is ignored while an order is being placed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.submitOrder(any()) } coAnswers {
+            gate.await()
+            Resource.Success(orderResponse(77L))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.MakeOrderClicked)
+        viewModel.onAction(CartAction.DeleteAllItemsClicked)
+
+        assertTrue(dataState(viewModel).isMakingOrder)
+        coVerify(exactly = 0) { cartClient.deleteAllItemsByStore(any()) }
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `delete all is ignored while an item is being removed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } coAnswers {
+            gate.await()
+            Resource.Success(cartResponse(items = listOf(cartItemResponse(id = 2L))))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+        viewModel.onAction(CartAction.DeleteAllItemsClicked)
+
+        coVerify(exactly = 0) { cartClient.deleteAllItemsByStore(any()) }
+        gate.complete(Unit)
     }
 
     @Test
@@ -394,8 +520,52 @@ class CartViewModelTest {
 
         viewModel.onAction(CartAction.MakeOrderClicked)
 
-        assertEquals(CartUiState.Error(UiText.PlainText("MK-1 - boom")), viewModel.uiState.value)
+        val state = dataState(viewModel)
+        assertEquals(listOf(1L, 2L), state.items.map { it.id })
+        assertFalse(state.isMakingOrder)
+        assertEquals(UiText.PlainText("MK-1 - boom"), state.generalError)
         coVerify(exactly = 0) { navigator.navigate(any(), any()) }
+    }
+
+    @Test
+    fun `make order can be retried after a failure`() = runTest {
+        givenCart()
+        coEvery { cartClient.submitOrder(any()) } returns Resource.Error(testError)
+        val viewModel = createViewModel()
+        viewModel.onAction(CartAction.MakeOrderClicked)
+
+        viewModel.onAction(CartAction.MakeOrderClicked)
+
+        coVerify(exactly = 2) { cartClient.submitOrder(any()) }
+    }
+
+    @Test
+    fun `make order is ignored while an item is being removed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } coAnswers {
+            gate.await()
+            Resource.Success(cartResponse(items = listOf(cartItemResponse(id = 2L))))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+        viewModel.onAction(CartAction.MakeOrderClicked)
+
+        coVerify(exactly = 0) { cartClient.submitOrder(any()) }
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `dismiss error clears the general error`() = runTest {
+        givenCart()
+        coEvery { cartClient.submitOrder(any()) } returns Resource.Error(testError)
+        val viewModel = createViewModel()
+        viewModel.onAction(CartAction.MakeOrderClicked)
+
+        viewModel.onAction(CartAction.DismissError)
+
+        assertEquals(UiText.Empty, dataState(viewModel).generalError)
     }
 
     @Test
