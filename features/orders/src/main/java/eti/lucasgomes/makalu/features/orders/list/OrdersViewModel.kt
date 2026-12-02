@@ -30,22 +30,40 @@ internal class OrdersViewModel(
     fun onAction(action: OrdersAction) {
         when (action) {
             OrdersAction.OnDismissError -> onDismissError()
+            OrdersAction.Refresh -> onRefresh()
             is OrdersAction.OnOrderClicked -> onOrderClicked(action.orderId)
         }
     }
 
     private fun onInitialFetch() = withViewModelScope {
         _uiState.update { state -> state.copy(isLoading = true, generalError = UiText.Empty) }
+        fetchOrders()
+    }
+
+    private fun onRefresh() = withViewModelScope {
+        val state = uiState.value
+        if (state.isLoading || state.isRefreshing) return@withViewModelScope
+        _uiState.update { state -> state.copy(isRefreshing = true, generalError = UiText.Empty) }
+        fetchOrders()
+    }
+
+    private suspend fun fetchOrders() {
         ordersClient.getOrders().onError { error ->
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
+                    isRefreshing = false,
                     generalError = UiText.PlainText(error.formatedMessage)
                 )
             }
         }.onSuccess { response ->
             _uiState.update { state ->
-                state.copy(isLoading = false, orders = response.toUiItems())
+                state.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isLoaded = true,
+                    orders = response.toUiItems()
+                )
             }
         }
     }
@@ -53,7 +71,9 @@ internal class OrdersViewModel(
     private fun observeLiveStatuses() = withViewModelScope {
         orderTracking.statuses.drop(1).collect {
             ordersClient.getOrders().onSuccess { response ->
-                _uiState.update { state -> state.copy(orders = response.toUiItems()) }
+                _uiState.update { state ->
+                    state.copy(isLoaded = true, orders = response.toUiItems())
+                }
             }
         }
     }
