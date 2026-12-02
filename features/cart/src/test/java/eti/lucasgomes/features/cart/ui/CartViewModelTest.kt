@@ -275,6 +275,23 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `remove item is ignored while another item is being removed`() = runTest {
+        givenCart()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { cartClient.deleteByItem(STORE_ID, 1L) } coAnswers {
+            gate.await()
+            Resource.Success(cartResponse(items = listOf(cartItemResponse(id = 2L))))
+        }
+        val viewModel = createViewModel()
+
+        viewModel.onAction(CartAction.RemoveItemClicked(1L))
+        viewModel.onAction(CartAction.RemoveItemClicked(2L))
+
+        coVerify(exactly = 0) { cartClient.deleteByItem(STORE_ID, 2L) }
+        gate.complete(Unit)
+    }
+
+    @Test
     fun `remove item is ignored while an order is being placed`() = runTest {
         givenCart()
         val gate = CompletableDeferred<Unit>()

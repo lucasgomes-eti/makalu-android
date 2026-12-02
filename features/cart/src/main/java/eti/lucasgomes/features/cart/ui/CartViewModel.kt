@@ -91,7 +91,7 @@ internal class CartViewModel(
 
     private fun onRemoveItemClicked(cartItemId: Long) = withViewModelScope {
         val state = uiState.value
-        if (state !is CartUiState.Data || !state.canRemove(cartItemId)) return@withViewModelScope
+        if (state !is CartUiState.Data || state.isBusy) return@withViewModelScope
         setItemRemoving(cartItemId, true)
         cartClient.deleteByItem(storeId, cartItemId).onError { error ->
             setItemRemoving(cartItemId, false)

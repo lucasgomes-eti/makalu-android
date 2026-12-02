@@ -22,9 +22,6 @@ internal sealed interface CartUiState {
 
         val isBusy: Boolean
             get() = isMakingOrder || isRemovingAnyItem
-
-        fun canRemove(cartItemId: Long): Boolean =
-            !isMakingOrder && items.none { it.id == cartItemId && it.isRemoving }
     }
 }
 
