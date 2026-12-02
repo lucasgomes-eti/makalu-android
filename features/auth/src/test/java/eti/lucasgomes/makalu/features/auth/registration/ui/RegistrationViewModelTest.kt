@@ -3,6 +3,7 @@ package eti.lucasgomes.makalu.features.auth.registration.ui
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eti.lucasgomes.makalu.components.CameraCaptureManager
+import eti.lucasgomes.makalu.components.R as ComponentsR
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.auth.AuthClient
 import eti.lucasgomes.makalu.features.auth.R
@@ -142,6 +143,35 @@ class RegistrationViewModelTest {
     }
 
     @Test
+    fun `camera image saved without a pending uri shows an error instead of the preview`() {
+        every { cameraCaptureManager.imageUri } returns null
+        viewModel.onAction(RegistrationAction.ProfileImageClicked)
+
+        viewModel.onAction(RegistrationAction.CameraImageTaken(isImageSaved = true))
+
+        assertFalse(state.isImagePickerVisible)
+        assertEquals(
+            UiText.StringResource(ComponentsR.string.camera_photo_lost),
+            state.generalError
+        )
+        coVerify(exactly = 0) { navigator.navigate(any(), any()) }
+    }
+
+    @Test
+    fun `camera that cannot be opened hides the picker and shows an error`() {
+        coEvery { cameraCaptureManager.capture(any(), any()) } returns false
+        viewModel.onAction(RegistrationAction.ProfileImageClicked)
+
+        viewModel.onAction(RegistrationAction.PermissionLauncherResultReceived(isGranted = true) {})
+
+        assertFalse(state.isImagePickerVisible)
+        assertEquals(
+            UiText.StringResource(ComponentsR.string.camera_unavailable),
+            state.generalError
+        )
+    }
+
+    @Test
     fun `camera image not saved does nothing`() {
         viewModel.onAction(RegistrationAction.ProfileImageClicked)
 
@@ -163,6 +193,7 @@ class RegistrationViewModelTest {
     fun `permission granted starts camera capture with profile prefix and forwards uri`() {
         coEvery { cameraCaptureManager.capture(any(), any()) } answers {
             secondArg<(Uri) -> Unit>().invoke(imageUri)
+            true
         }
         val launched = mutableListOf<Uri>()
 

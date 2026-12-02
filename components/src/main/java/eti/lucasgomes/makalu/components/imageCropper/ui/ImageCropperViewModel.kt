@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import androidx.core.graphics.decodeBitmap
 import androidx.core.net.toUri
@@ -141,6 +142,7 @@ class ImageCropperViewModel(
         if (isImageSaved) {
             _uiState.update { state -> state.copy(isImagePickerVisible = false) }
             cameraCaptureManager.imageUri?.let { loadBitmap(it) }
+                ?: showCameraError(R.string.camera_photo_lost)
         }
     }
 
@@ -158,6 +160,12 @@ class ImageCropperViewModel(
         _uiState.update { state -> state.copy(isImagePickerVisible = false) }
     }
 
+    private fun showCameraError(@StringRes message: Int) {
+        _uiState.update { state ->
+            state.copy(isImagePickerVisible = false, error = UiText.StringResource(message))
+        }
+    }
+
     private fun onErrorDismissed() = withViewModelScope {
         _uiState.update { state -> state.copy(error = UiText.Empty) }
     }
@@ -171,9 +179,10 @@ class ImageCropperViewModel(
         launchCamera: (Uri) -> Unit
     ) = withViewModelScope {
         if (isGranted) {
-            cameraCaptureManager.capture(IMAGE_TEMP_FILE_PREFIX) { uri ->
+            val isCameraLaunched = cameraCaptureManager.capture(IMAGE_TEMP_FILE_PREFIX) { uri ->
                 launchCamera(uri)
             }
+            if (!isCameraLaunched) showCameraError(R.string.camera_unavailable)
         } else {
             _uiState.update { state -> state.copy(isPermissionDeniedDialogVisible = true) }
         }
