@@ -87,7 +87,7 @@ private fun CartList(
         }
         item { Text(stringResource(R.string.cart_items), style = typography.titleLarge) }
         items(uiState.items) { item ->
-            CartItem(item, isRemoveEnabled = !uiState.isMakingOrder) { onRemoveClicked(item.id) }
+            CartItem(item, isRemoveEnabled = !uiState.isBusy) { onRemoveClicked(item.id) }
         }
         item { Text(stringResource(R.string.cart_address), style = typography.titleLarge) }
         item {

@@ -48,6 +48,28 @@ class ValidationRegexTest {
     }
 
     @Test
+    fun `email regex rejects dots at the start or end of the local part`() {
+        assertFalse(".john@example.com".matches(REGEX_EMAIL))
+        assertFalse("john.@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex rejects consecutive dots in the local part`() {
+        assertFalse("john..doe@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex rejects domain labels starting or ending with a hyphen`() {
+        assertFalse("john@-example.com".matches(REGEX_EMAIL))
+        assertFalse("john@example-.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex accepts hyphens inside domain labels`() {
+        assertTrue("john@my-shop.example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
     fun `email regex rejects an address without at sign`() {
         assertFalse("user.example.com".matches(REGEX_EMAIL))
     }
