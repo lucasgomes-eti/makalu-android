@@ -304,26 +304,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `auth clicked hides auth dialog and navigates to login`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onAction(HomeAction.AuthClicked)
-
-        assertFalse(viewModel.uiState.value.isAuthDialogVisible)
-        coVerify { navigator.navigate(Destination.Screen.Login) }
-    }
-
-    @Test
-    fun `auth dialog dismissed hides dialog without navigating`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onAction(HomeAction.AuthDialogDismissed)
-
-        assertFalse(viewModel.uiState.value.isAuthDialogVisible)
-        coVerify(exactly = 0) { navigator.navigate(any(), any()) }
-    }
-
-    @Test
     fun `category clicked selects only that category`() = runTest {
         val viewModel = createViewModel()
 
@@ -371,6 +351,70 @@ class HomeViewModelTest {
         assertEquals(
             listOf(StoreUiState.Data(4, "Pizzeria", "Pizza", 3, null)),
             viewModel.uiState.value.stores
+        )
+    }
+
+    @Test
+    fun `category clicked shows stores loading while the request is pending`() = runTest {
+        val viewModel = createViewModel()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(any()) } coAnswers {
+            gate.await()
+            Resource.Success(listOf(storeResponse()))
+        }
+
+        viewModel.onAction(HomeAction.CategoryClicked(0))
+
+        assertTrue(viewModel.uiState.value.isStoresLoading)
+        gate.complete(Unit)
+        assertFalse(viewModel.uiState.value.isStoresLoading)
+    }
+
+    @Test
+    fun `a slow earlier filter response does not replace the latest selection`() = runTest {
+        val viewModel = createViewModel()
+        val slowFirstFilter = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(listOf(1L)) } coAnswers {
+            slowFirstFilter.await()
+            Resource.Success(listOf(storeResponse(id = 10, name = "Stale")))
+        }
+        coEvery { homeClient.getStores(listOf(1L, 2L)) } returns Resource.Success(
+            listOf(storeResponse(id = 20, name = "Latest", categories = emptyList()))
+        )
+
+        viewModel.onAction(HomeAction.CategoryClicked(0))
+        viewModel.onAction(HomeAction.CategoryClicked(1))
+        slowFirstFilter.complete(Unit)
+
+        assertEquals(
+            listOf(20L),
+            viewModel.uiState.value.stores.map {
+                (it as StoreUiState.Data).id
+            }
+        )
+        assertFalse(viewModel.uiState.value.isStoresLoading)
+    }
+
+    @Test
+    fun `refresh stores cancels the request in flight`() = runTest {
+        val slowInitialLoad = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(any()) } coAnswers {
+            slowInitialLoad.await()
+            Resource.Success(listOf(storeResponse(id = 10, name = "Stale")))
+        }
+        val viewModel = createViewModel()
+        coEvery { homeClient.getStores(any()) } returns Resource.Success(
+            listOf(storeResponse(id = 20, name = "Fresh", categories = emptyList()))
+        )
+
+        viewModel.onAction(HomeAction.RefreshStores)
+        slowInitialLoad.complete(Unit)
+
+        assertEquals(
+            listOf(20L),
+            viewModel.uiState.value.stores.map {
+                (it as StoreUiState.Data).id
+            }
         )
     }
 

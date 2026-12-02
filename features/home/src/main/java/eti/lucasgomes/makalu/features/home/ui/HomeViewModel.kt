@@ -17,6 +17,7 @@ import eti.lucasgomes.makalu.shared.network.onError
 import eti.lucasgomes.makalu.shared.network.onSuccess
 import eti.lucasgomes.makalu.shared.settings.Settings
 import eti.lucasgomes.makalu.shared.settings.addressLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,19 +34,19 @@ internal class HomeViewModel(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
 
+    private var storesJob: Job? = null
+
     init {
         startLoading()
         viewModelScope.launch { fetchAddress() }
         viewModelScope.launch { fetchCategories() }
-        viewModelScope.launch { fetchStores() }
+        loadStores()
     }
 
     fun onAction(action: HomeAction) {
         when (action) {
             HomeAction.RefreshStores -> onRefreshStores()
             is HomeAction.StoreClicked -> onStoreClicked(action.id)
-            HomeAction.AuthClicked -> onAuthClicked()
-            HomeAction.AuthDialogDismissed -> onAuthDialogDismissed()
             is HomeAction.CategoryClicked -> onCategoryClicked(action.index)
             HomeAction.AddressClicked -> onAddressClicked()
         }
@@ -109,6 +110,11 @@ internal class HomeViewModel(
         }
     }
 
+    private fun loadStores() {
+        storesJob?.cancel()
+        storesJob = viewModelScope.launch { fetchStores() }
+    }
+
     private suspend fun fetchStores() {
         homeClient.getStores(_uiState.value.selectedCategoriesIds).onError {
             _uiState.update { state ->
@@ -146,29 +152,20 @@ internal class HomeViewModel(
         }
     }
 
-    private fun onRefreshStores() = withViewModelScope {
+    private fun onRefreshStores() {
         _uiState.update { state -> state.copy(isStoresLoading = true) }
-        fetchStores()
+        loadStores()
     }
 
     private fun onStoreClicked(id: Long) = withViewModelScope {
         navigator.navigate(Destination.Screen.Store(id))
     }
 
-    private fun onAuthClicked() = withViewModelScope {
-        _uiState.update { state -> state.copy(isAuthDialogVisible = false) }
-        navigator.navigate(Destination.Screen.Login)
-    }
-
-    private fun onAuthDialogDismissed() = withViewModelScope {
-        _uiState.update { state -> state.copy(isAuthDialogVisible = false) }
-    }
-
-    private fun onCategoryClicked(index: Int) = withViewModelScope {
+    private fun onCategoryClicked(index: Int) {
         val list = _uiState.value.categories.toMutableList()
         list[index] = list[index].copy(isSelected = list[index].isSelected.not())
-        _uiState.update { state -> state.copy(categories = list) }
-        fetchStores()
+        _uiState.update { state -> state.copy(categories = list, isStoresLoading = true) }
+        loadStores()
     }
 
     private fun onAddressClicked() = withViewModelScope {

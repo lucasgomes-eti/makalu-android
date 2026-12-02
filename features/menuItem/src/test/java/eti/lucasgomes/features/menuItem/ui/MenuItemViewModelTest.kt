@@ -49,6 +49,14 @@ class MenuItemViewModelTest {
     private fun MenuItemViewModel.options(key: ConfigurationUiState) =
         uiState.value.configurations.getValue(key)
 
+    private val secondExtrasKey =
+        ConfigurationUiState(4, "Extras", ConfigurationUiState.Type.MULTIPLE_CHOICE)
+
+    private fun twoExtrasGroups() = listOf(
+        multipleChoiceConfiguration(responseOption(20), responseOption(21)),
+        multipleChoiceConfiguration(responseOption(40), responseOption(41), id = 4)
+    )
+
     @Test
     fun `initial fetch requests the menu item by id`() = runTest {
         createViewModel()
@@ -179,6 +187,50 @@ class MenuItemViewModelTest {
         assertEquals(
             listOf(quantityKey, singleKey, multipleKey),
             viewModel.uiState.value.configurations.keys.toList()
+        )
+    }
+
+    @Test
+    fun `configurations sharing a name and type are kept apart`() = runTest {
+        val viewModel =
+            createViewModel(Resource.Success(menuItemResponse(configurations = twoExtrasGroups())))
+
+        assertEquals(listOf(20L, 21L), viewModel.options(multipleKey).map { it.id })
+        assertEquals(listOf(40L, 41L), viewModel.options(secondExtrasKey).map { it.id })
+    }
+
+    @Test
+    fun `selecting an option in one of two same named configurations leaves the other alone`() =
+        runTest {
+            val viewModel =
+                createViewModel(
+                    Resource.Success(menuItemResponse(configurations = twoExtrasGroups()))
+                )
+
+            viewModel.onAction(MenuItemAction.OptionSelected(secondExtrasKey, 1))
+
+            assertEquals(listOf(false, false), viewModel.options(multipleKey).map { it.isSelected })
+            assertEquals(
+                listOf(false, true),
+                viewModel.options(secondExtrasKey).map { it.isSelected }
+            )
+        }
+
+    @Test
+    fun `add to cart sends the selected options of both same named configurations`() = runTest {
+        val viewModel =
+            createViewModel(Resource.Success(menuItemResponse(configurations = twoExtrasGroups())))
+        viewModel.onAction(MenuItemAction.OptionSelected(multipleKey, 0))
+        viewModel.onAction(MenuItemAction.OptionSelected(secondExtrasKey, 1))
+
+        viewModel.onAction(MenuItemAction.AddToCartClicked)
+
+        assertEquals(
+            listOf(
+                CartItemRequest.Configuration(20, 1),
+                CartItemRequest.Configuration(41, 1)
+            ),
+            cartRequest.captured.configurations
         )
     }
 

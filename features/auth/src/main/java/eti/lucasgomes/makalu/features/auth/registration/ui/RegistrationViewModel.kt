@@ -1,8 +1,10 @@
 package eti.lucasgomes.makalu.features.auth.registration.ui
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import eti.lucasgomes.makalu.components.CameraCaptureManager
+import eti.lucasgomes.makalu.components.R as ComponentsR
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.components.ext.withViewModelScope
 import eti.lucasgomes.makalu.features.auth.AuthClient
@@ -92,7 +94,19 @@ class RegistrationViewModel(
     }
 
     private fun onCameraImageTaken(isImageSaved: Boolean) = withViewModelScope {
-        if (isImageSaved) openImagePreview(cameraCaptureManager.imageUri.toString())
+        if (!isImageSaved) return@withViewModelScope
+        val uri = cameraCaptureManager.imageUri
+        if (uri == null) {
+            showCameraError(ComponentsR.string.camera_photo_lost)
+        } else {
+            openImagePreview(uri.toString())
+        }
+    }
+
+    private fun showCameraError(@StringRes message: Int) {
+        _uiState.update { state ->
+            state.copy(isImagePickerVisible = false, generalError = UiText.StringResource(message))
+        }
     }
 
     private suspend fun openImagePreview(uri: String) {
@@ -109,9 +123,10 @@ class RegistrationViewModel(
         launchCamera: (Uri) -> Unit
     ) = withViewModelScope {
         if (isGranted) {
-            cameraCaptureManager.capture(PROFILE_PIC_TEMP_FILE_PREFIX) {
+            val isCameraLaunched = cameraCaptureManager.capture(PROFILE_PIC_TEMP_FILE_PREFIX) {
                 launchCamera(it)
             }
+            if (!isCameraLaunched) showCameraError(ComponentsR.string.camera_unavailable)
         } else {
             _uiState.update { state -> state.copy(isPermissionDeniedDialogVisible = true) }
         }
@@ -280,7 +295,7 @@ class RegistrationViewModel(
         val state = uiState.value
         val isStateValid =
             isNameValid(state.name.text) and
-                isEmailValid(state.email.text) and
+                isEmailValid(state.email.text.trim()) and
                 isPhoneNumberValid(state.phoneNumber.text) and
                 isPasswordValid(
                     state.password.text,
@@ -406,7 +421,7 @@ class RegistrationViewModel(
 
     private fun buildRegisterRequest(state: RegistrationUiState): RegisterRequest = RegisterRequest(
         name = state.name.text,
-        email = state.email.text,
+        email = state.email.text.trim(),
         phoneNumber = state.phoneNumber.text,
         password = state.password.text
     )

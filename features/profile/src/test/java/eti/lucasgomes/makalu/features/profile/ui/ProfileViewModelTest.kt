@@ -3,6 +3,7 @@ package eti.lucasgomes.makalu.features.profile.ui
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eti.lucasgomes.makalu.components.CameraCaptureManager
+import eti.lucasgomes.makalu.components.R as ComponentsR
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.profile.ProfileClient
 import eti.lucasgomes.makalu.features.profile.makaluError
@@ -225,6 +226,42 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `camera image saved without a pending uri shows an error instead of the preview`() =
+        runTest {
+            every { cameraCaptureManager.imageUri } returns null
+            val viewModel = createViewModel()
+            viewModel.onAction(ProfileAction.ProfileImageClicked)
+
+            viewModel.onAction(ProfileAction.CameraImageTaken(isImageSaved = true))
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isImagePickerVisible)
+            assertEquals(
+                UiText.StringResource(ComponentsR.string.camera_photo_lost),
+                state.generalError
+            )
+            coVerify(exactly = 0) { navigator.navigate(any(), any()) }
+        }
+
+    @Test
+    fun `camera that cannot be opened hides the picker and shows an error`() = runTest {
+        coEvery { cameraCaptureManager.capture(any(), any()) } returns false
+        val viewModel = createViewModel()
+        viewModel.onAction(ProfileAction.ProfileImageClicked)
+
+        viewModel.onAction(
+            ProfileAction.PermissionLauncherResultReceived(isGranted = true, launchCamera = {})
+        )
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isImagePickerVisible)
+        assertEquals(
+            UiText.StringResource(ComponentsR.string.camera_unavailable),
+            state.generalError
+        )
+    }
+
+    @Test
     fun `camera image not saved does nothing`() = runTest {
         val viewModel = createViewModel()
         viewModel.onAction(ProfileAction.ProfileImageClicked)
@@ -241,6 +278,7 @@ class ProfileViewModelTest {
             val capturedUri = Uri.parse("content://provider/cache/profile_pic_2.jpg")
             coEvery { cameraCaptureManager.capture(any(), any()) } coAnswers {
                 secondArg<(Uri) -> Unit>().invoke(capturedUri)
+                true
             }
             val launchedUris = mutableListOf<Uri>()
             val viewModel = createViewModel()

@@ -115,6 +115,69 @@ class OrdersViewModelTest {
     }
 
     @Test
+    fun `dismissing a failed initial load does not claim there are no orders`() = runTest {
+        givenOrders(Resource.Error(error))
+        val viewModel = createViewModel()
+
+        viewModel.onAction(OrdersAction.OnDismissError)
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isEmpty)
+        assertTrue(state.isLoadFailed)
+    }
+
+    @Test
+    fun `refresh refetches and shows refreshing while the request is in flight`() = runTest {
+        givenOrders(Resource.Success(emptyList()))
+        val viewModel = createViewModel()
+        val gate = CompletableDeferred<Unit>()
+        val responses = listOf(orderSimpleResponse(id = 1))
+        coEvery { ordersClient.getOrders() } coAnswers {
+            gate.await()
+            Resource.Success(responses)
+        }
+
+        viewModel.onAction(OrdersAction.Refresh)
+
+        assertTrue(viewModel.uiState.value.isRefreshing)
+        gate.complete(Unit)
+        val state = viewModel.uiState.value
+        assertFalse(state.isRefreshing)
+        assertEquals(responses.toUiItems(), state.orders)
+        coVerify(exactly = 2) { ordersClient.getOrders() }
+    }
+
+    @Test
+    fun `refresh after a failed load fills the list`() = runTest {
+        givenOrders(Resource.Error(error))
+        val viewModel = createViewModel()
+        val responses = listOf(orderSimpleResponse(id = 1))
+        givenOrders(Resource.Success(responses))
+
+        viewModel.onAction(OrdersAction.Refresh)
+
+        val state = viewModel.uiState.value
+        assertEquals(responses.toUiItems(), state.orders)
+        assertEquals(UiText.Empty, state.generalError)
+        assertFalse(state.isLoadFailed)
+    }
+
+    @Test
+    fun `refresh failure keeps the orders and sets the general error`() = runTest {
+        val responses = listOf(orderSimpleResponse(id = 1))
+        givenOrders(Resource.Success(responses))
+        val viewModel = createViewModel()
+        givenOrders(Resource.Error(error))
+
+        viewModel.onAction(OrdersAction.Refresh)
+
+        val state = viewModel.uiState.value
+        assertEquals(responses.toUiItems(), state.orders)
+        assertEquals(UiText.PlainText("MK-404 - Not found"), state.generalError)
+        assertFalse(state.isRefreshing)
+    }
+
+    @Test
     fun `dismiss error clears the general error`() = runTest {
         givenOrders(Resource.Error(error))
         val viewModel = createViewModel()

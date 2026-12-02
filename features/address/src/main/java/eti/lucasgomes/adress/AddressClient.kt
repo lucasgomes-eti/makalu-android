@@ -34,7 +34,7 @@ class AddressClient(private val httpClientManager: HttpClientManager) {
         }
     }
 
-    suspend fun reverseGeocode(latitude: Double, longitude: Double): ReverseGeocodeResponse {
+    suspend fun reverseGeocode(latitude: Double, longitude: Double): ReverseGeocodeResponse? {
         return try {
             val response = geocodingClient.get(
                 "https://maps.googleapis.com/maps/api/geocode/json"
@@ -44,7 +44,7 @@ class AddressClient(private val httpClientManager: HttpClientManager) {
             }.body<GeocodeResponse>()
 
             val components = response.results.firstOrNull()?.addressComponents
-                ?: return ReverseGeocodeResponse()
+                ?: return null
 
             fun find(type: String) = components.firstOrNull { it.types.contains(type) }?.longName
 
@@ -58,7 +58,7 @@ class AddressClient(private val httpClientManager: HttpClientManager) {
             if (e is CancellationException) {
                 throw e
             }
-            ReverseGeocodeResponse()
+            null
         }
     }
 

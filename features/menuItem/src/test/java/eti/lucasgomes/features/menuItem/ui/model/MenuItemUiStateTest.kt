@@ -10,10 +10,12 @@ import org.junit.Test
 
 class MenuItemUiStateTest {
 
-    private val singleKey = ConfigurationUiState("Size", ConfigurationUiState.Type.SINGLE_CHOICE)
+    private val singleKey =
+        ConfigurationUiState(1, "Size", ConfigurationUiState.Type.SINGLE_CHOICE)
     private val multipleKey =
-        ConfigurationUiState("Extras", ConfigurationUiState.Type.MULTIPLE_CHOICE)
-    private val quantityKey = ConfigurationUiState("Drinks", ConfigurationUiState.Type.QUANTITY)
+        ConfigurationUiState(2, "Extras", ConfigurationUiState.Type.MULTIPLE_CHOICE)
+    private val quantityKey =
+        ConfigurationUiState(3, "Drinks", ConfigurationUiState.Type.QUANTITY)
 
     @Test
     fun `total price equals base price when there are no configurations`() {

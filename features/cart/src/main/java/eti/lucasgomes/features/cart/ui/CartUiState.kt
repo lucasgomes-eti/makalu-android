@@ -14,8 +14,15 @@ internal sealed interface CartUiState {
         val address: UiText = UiText.Empty,
         val deliveryFee: BigDecimal = BigDecimal.ZERO,
         val totalPrice: BigDecimal = BigDecimal.ZERO,
-        val isMakingOrder: Boolean = false
-    ) : CartUiState
+        val isMakingOrder: Boolean = false,
+        val generalError: UiText = UiText.Empty
+    ) : CartUiState {
+        val isRemovingAnyItem: Boolean
+            get() = items.any { it.isRemoving }
+
+        val isBusy: Boolean
+            get() = isMakingOrder || isRemovingAnyItem
+    }
 }
 
 internal data class CartItemUiState(

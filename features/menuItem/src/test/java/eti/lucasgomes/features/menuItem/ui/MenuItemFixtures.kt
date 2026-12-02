@@ -8,9 +8,10 @@ import java.math.BigDecimal
 internal const val STORE_ID = 7L
 internal const val MENU_ITEM_ID = 42L
 
-internal val singleKey = ConfigurationUiState("Size", ConfigurationUiState.Type.SINGLE_CHOICE)
-internal val multipleKey = ConfigurationUiState("Extras", ConfigurationUiState.Type.MULTIPLE_CHOICE)
-internal val quantityKey = ConfigurationUiState("Drinks", ConfigurationUiState.Type.QUANTITY)
+internal val singleKey = ConfigurationUiState(1, "Size", ConfigurationUiState.Type.SINGLE_CHOICE)
+internal val multipleKey =
+    ConfigurationUiState(2, "Extras", ConfigurationUiState.Type.MULTIPLE_CHOICE)
+internal val quantityKey = ConfigurationUiState(3, "Drinks", ConfigurationUiState.Type.QUANTITY)
 
 internal fun responseOption(id: Long, price: String = "1.00") =
     MenuItemResponse.Configuration.Option(id, "Option $id", BigDecimal(price))
@@ -33,9 +34,10 @@ internal fun multipleChoiceConfiguration(
         responseOption(20),
         responseOption(21),
         responseOption(22)
-    )
+    ),
+    id: Long = 2
 ) = MenuItemResponse.Configuration(
-    2,
+    id,
     "Extras",
     MenuItemResponse.Configuration.Type.MULTIPLE_CHOICE,
     options.toList()

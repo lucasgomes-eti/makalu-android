@@ -22,6 +22,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AddressClientTest {
@@ -124,7 +125,7 @@ class AddressClientTest {
             )
         }
 
-        val response = client.reverseGeocode(-23.5, -46.6)
+        val response = client.reverseGeocode(-23.5, -46.6)!!
 
         assertEquals("Rua A", response.street)
         assertEquals("11111111", response.zipCode)
@@ -136,7 +137,7 @@ class AddressClientTest {
             respondJson(geocodeJson(listOf(component("Rua A", "political", "route"))))
         }
 
-        val response = client.reverseGeocode(-23.5, -46.6)
+        val response = client.reverseGeocode(-23.5, -46.6)!!
 
         assertEquals("Rua A", response.street)
     }
@@ -168,36 +169,36 @@ class AddressClientTest {
             )
         }
 
-        val response = client.reverseGeocode(-23.5, -46.6)
+        val response = client.reverseGeocode(-23.5, -46.6)!!
 
         assertEquals("Av. Paulista", response.street)
     }
 
     @Test
-    fun `reverse geocode without results returns an empty response`() = runTest {
+    fun `reverse geocode without results returns null`() = runTest {
         val client = geocodeClient { respondJson("""{"results": []}""") }
 
         val response = client.reverseGeocode(-23.5, -46.6)
 
-        assertEquals(ReverseGeocodeResponse(), response)
+        assertNull(response)
     }
 
     @Test
-    fun `reverse geocode with a malformed body returns an empty response`() = runTest {
+    fun `reverse geocode with a malformed body returns null`() = runTest {
         val client = geocodeClient { respondJson("""{"error_message": "denied"}""") }
 
         val response = client.reverseGeocode(-23.5, -46.6)
 
-        assertEquals(ReverseGeocodeResponse(), response)
+        assertNull(response)
     }
 
     @Test
-    fun `reverse geocode returns an empty response when the request fails`() = runTest {
+    fun `reverse geocode returns null when the request fails`() = runTest {
         val client = geocodeClient { throw IOException("offline") }
 
         val response = client.reverseGeocode(-23.5, -46.6)
 
-        assertEquals(ReverseGeocodeResponse(), response)
+        assertNull(response)
     }
 
     @Test

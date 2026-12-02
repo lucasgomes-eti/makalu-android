@@ -95,9 +95,10 @@ class LoginViewModel(private val authClient: AuthClient, private val navigator: 
 
     private suspend fun withValidUiState(block: suspend (LoginRequest) -> Unit) {
         val state = uiState.value
-        val isStateValid = isEmailValid(state.email.text) and isPasswordValid(state.password.text)
+        val email = state.email.text.trim()
+        val isStateValid = isEmailValid(email) and isPasswordValid(state.password.text)
         if (isStateValid) {
-            block(LoginRequest(email = state.email.text, password = state.password.text))
+            block(LoginRequest(email = email, password = state.password.text))
         } else {
             _uiState.update { state -> state.copy(isLoading = false) }
         }

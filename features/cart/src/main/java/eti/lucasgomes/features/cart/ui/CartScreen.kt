@@ -37,14 +37,18 @@ import eti.lucasgomes.makalu.components.appBars.TopBarAction
 import eti.lucasgomes.makalu.components.banners.ErrorBanner
 import eti.lucasgomes.makalu.components.buttons.ExpressiveLoadingButton
 import eti.lucasgomes.makalu.components.buttons.ExpressiveLoadingTextButton
+import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.components.format.formatMoney
 
 @Composable
 internal fun CartScreen(uiState: CartUiState, onAction: (CartAction) -> Unit) {
     ConfigureTopBar(
-        "Cart",
+        stringResource(R.string.cart_title),
         navigationActions = listOf(
-            TopBarAction(painterResource(R.drawable.delete), contentDescription = "Delete icon") {
+            TopBarAction(
+                painterResource(R.drawable.delete),
+                contentDescription = stringResource(R.string.cart_delete_all_items)
+            ) {
                 onAction(CartAction.DeleteAllItemsClicked)
             }
         )
@@ -60,7 +64,8 @@ internal fun CartScreen(uiState: CartUiState, onAction: (CartAction) -> Unit) {
         is CartUiState.Data -> CartList(
             uiState,
             onRemoveClicked = { onAction(CartAction.RemoveItemClicked(it)) },
-            onMakeOrderClicked = { onAction(CartAction.MakeOrderClicked) }
+            onMakeOrderClicked = { onAction(CartAction.MakeOrderClicked) },
+            onDismissError = { onAction(CartAction.DismissError) }
         )
     }
 }
@@ -69,16 +74,22 @@ internal fun CartScreen(uiState: CartUiState, onAction: (CartAction) -> Unit) {
 private fun CartList(
     uiState: CartUiState.Data,
     onRemoveClicked: (cartItemId: Long) -> Unit,
-    onMakeOrderClicked: () -> Unit
+    onMakeOrderClicked: () -> Unit,
+    onDismissError: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Text("Items", style = typography.titleLarge) }
-        items(uiState.items) { CartItem(it) { onRemoveClicked(it.id) } }
-        item { Text("Address", style = typography.titleLarge) }
+        if (uiState.generalError != UiText.Empty) {
+            item { ErrorBanner(uiState.generalError.asString(), onDismissError) }
+        }
+        item { Text(stringResource(R.string.cart_items), style = typography.titleLarge) }
+        items(uiState.items) { item ->
+            CartItem(item, isRemoveEnabled = !uiState.isBusy) { onRemoveClicked(item.id) }
+        }
+        item { Text(stringResource(R.string.cart_address), style = typography.titleLarge) }
         item {
             CardItem(
                 modifier = Modifier
@@ -92,7 +103,7 @@ private fun CartList(
                         Spacer(Modifier.width(16.dp))
                         Icon(
                             painterResource(R.drawable.location),
-                            contentDescription = "Location icon",
+                            contentDescription = stringResource(R.string.cart_location_icon),
                             modifier = Modifier
                                 .size(40.dp)
                                 .background(Color(0xFFE1F5FE), CircleShape)
@@ -129,7 +140,7 @@ private fun CartList(
                         Spacer(Modifier.width(16.dp))
                         Icon(
                             painterResource(R.drawable.money),
-                            contentDescription = "Money icon",
+                            contentDescription = stringResource(R.string.cart_money_icon),
                             modifier = Modifier
                                 .size(40.dp)
                                 .background(Color(0xFFE8F5E9), CircleShape)
@@ -145,7 +156,8 @@ private fun CartList(
                 modifier = Modifier
                     .fillMaxWidth(),
                 onClick = onMakeOrderClicked,
-                isLoading = uiState.isMakingOrder
+                isLoading = uiState.isMakingOrder,
+                enabled = !uiState.isRemovingAnyItem
             ) {
                 Text(stringResource(R.string.cart_make_order, formatMoney(uiState.totalPrice)))
             }
@@ -163,11 +175,11 @@ private fun EmptyCart() {
         Column {
             Icon(
                 painterResource(R.drawable.shopping_cart_off),
-                contentDescription = "Empty cart icon",
+                contentDescription = stringResource(R.string.cart_empty_icon),
                 modifier = Modifier.size(128.dp),
                 tint = colorScheme.primary
             )
-            Text("Your cart is empty")
+            Text(stringResource(R.string.cart_empty))
         }
     }
 }
@@ -183,7 +195,11 @@ private fun LoadingState() {
 }
 
 @Composable
-private fun LazyItemScope.CartItem(uiState: CartItemUiState, onRemoveClicked: () -> Unit) {
+private fun LazyItemScope.CartItem(
+    uiState: CartItemUiState,
+    isRemoveEnabled: Boolean,
+    onRemoveClicked: () -> Unit
+) {
     ItemCard(
         name = uiState.name,
         imageUrl = uiState.imageUrl,
@@ -196,9 +212,10 @@ private fun LazyItemScope.CartItem(uiState: CartItemUiState, onRemoveClicked: ()
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.textButtonColors(contentColor = colorScheme.error),
             onClick = onRemoveClicked,
-            isLoading = uiState.isRemoving
+            isLoading = uiState.isRemoving,
+            enabled = isRemoveEnabled
         ) {
-            Text("Remove")
+            Text(stringResource(R.string.cart_remove_item))
         }
     }
 }

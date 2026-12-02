@@ -6,11 +6,16 @@ import kotlin.time.Instant
 
 internal data class OrdersUiState(
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val isLoaded: Boolean = false,
     val generalError: UiText = UiText.Empty,
     val orders: List<Item> = emptyList()
 ) {
     val isEmpty: Boolean
-        get() = orders.isEmpty() && !isLoading && generalError == UiText.Empty
+        get() = isLoaded && orders.isEmpty() && !isLoading
+
+    val isLoadFailed: Boolean
+        get() = !isLoaded && !isLoading && !isRefreshing
 
     data class Item(
         val id: Long,

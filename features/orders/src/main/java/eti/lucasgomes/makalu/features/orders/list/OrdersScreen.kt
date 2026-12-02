@@ -11,18 +11,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import eti.lucasgomes.makalu.components.ExpressivePullToRefreshIndicator
 import eti.lucasgomes.makalu.components.banners.ErrorBanner
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.orders.R
@@ -34,9 +39,26 @@ import eti.lucasgomes.makalu.shared.model.OrderStatus
 import java.math.BigDecimal
 import kotlin.time.Instant
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun OrdersScreen(uiState: OrdersUiState, onAction: (OrdersAction) -> Unit) {
+    val pullToRefreshState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = uiState.isRefreshing,
+        state = pullToRefreshState,
+        onRefresh = { onAction(OrdersAction.Refresh) },
+        indicator = {
+            ExpressivePullToRefreshIndicator(pullToRefreshState, uiState.isRefreshing)
+        }
+    ) {
+        OrdersList(uiState, onAction)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OrdersList(uiState: OrdersUiState, onAction: (OrdersAction) -> Unit) {
     LazyColumn(
         Modifier
             .fillMaxSize(),
@@ -60,6 +82,15 @@ internal fun OrdersScreen(uiState: OrdersUiState, onAction: (OrdersAction) -> Un
         }
         if (uiState.isEmpty) {
             item { EmptyOrders() }
+        }
+        if (uiState.isLoadFailed) {
+            item {
+                Text(
+                    stringResource(R.string.orders_load_failed),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
         items(uiState.orders) { order ->
             OrderCard(order.card) { onAction(OrdersAction.OnOrderClicked(order.id)) }
@@ -116,7 +147,7 @@ private fun OrdersPreview() {
 @ExcludeFromGeneratedCoverageReport
 @Composable
 private fun OrdersEmptyPreview() {
-    OrdersScreen(OrdersUiState(), onAction = {})
+    OrdersScreen(OrdersUiState(isLoaded = true), onAction = {})
 }
 
 @Preview(showBackground = true)
