@@ -375,6 +375,70 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `category clicked shows stores loading while the request is pending`() = runTest {
+        val viewModel = createViewModel()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(any()) } coAnswers {
+            gate.await()
+            Resource.Success(listOf(storeResponse()))
+        }
+
+        viewModel.onAction(HomeAction.CategoryClicked(0))
+
+        assertTrue(viewModel.uiState.value.isStoresLoading)
+        gate.complete(Unit)
+        assertFalse(viewModel.uiState.value.isStoresLoading)
+    }
+
+    @Test
+    fun `a slow earlier filter response does not replace the latest selection`() = runTest {
+        val viewModel = createViewModel()
+        val slowFirstFilter = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(listOf(1L)) } coAnswers {
+            slowFirstFilter.await()
+            Resource.Success(listOf(storeResponse(id = 10, name = "Stale")))
+        }
+        coEvery { homeClient.getStores(listOf(1L, 2L)) } returns Resource.Success(
+            listOf(storeResponse(id = 20, name = "Latest", categories = emptyList()))
+        )
+
+        viewModel.onAction(HomeAction.CategoryClicked(0))
+        viewModel.onAction(HomeAction.CategoryClicked(1))
+        slowFirstFilter.complete(Unit)
+
+        assertEquals(
+            listOf(20L),
+            viewModel.uiState.value.stores.map {
+                (it as StoreUiState.Data).id
+            }
+        )
+        assertFalse(viewModel.uiState.value.isStoresLoading)
+    }
+
+    @Test
+    fun `refresh stores cancels the request in flight`() = runTest {
+        val slowInitialLoad = CompletableDeferred<Unit>()
+        coEvery { homeClient.getStores(any()) } coAnswers {
+            slowInitialLoad.await()
+            Resource.Success(listOf(storeResponse(id = 10, name = "Stale")))
+        }
+        val viewModel = createViewModel()
+        coEvery { homeClient.getStores(any()) } returns Resource.Success(
+            listOf(storeResponse(id = 20, name = "Fresh", categories = emptyList()))
+        )
+
+        viewModel.onAction(HomeAction.RefreshStores)
+        slowInitialLoad.complete(Unit)
+
+        assertEquals(
+            listOf(20L),
+            viewModel.uiState.value.stores.map {
+                (it as StoreUiState.Data).id
+            }
+        )
+    }
+
+    @Test
     fun `deselecting last category fetches unfiltered stores`() = runTest {
         val viewModel = createViewModel()
 

@@ -8,7 +8,6 @@ import eti.lucasgomes.features.store.model.MenuItemResponse
 import eti.lucasgomes.features.store.storeResponse
 import eti.lucasgomes.features.store.ui.model.MenuItemUiState
 import eti.lucasgomes.features.store.ui.model.StoreAction
-import eti.lucasgomes.makalu.components.R
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.shared.model.StoreResponse
 import eti.lucasgomes.makalu.shared.navigation.Destination
@@ -17,7 +16,6 @@ import eti.lucasgomes.makalu.shared.network.Resource
 import eti.lucasgomes.makalu.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import java.math.BigDecimal
 import kotlinx.coroutines.CompletableDeferred
@@ -71,31 +69,46 @@ class StoreViewModelTest {
 
         createViewModel()
 
-        coVerifyOrder {
-            client.getStore(storeId)
-            client.getMenuItems(storeId)
-        }
+        coVerify(exactly = 1) { client.getStore(storeId) }
+        coVerify(exactly = 1) { client.getMenuItems(storeId) }
         coVerify(exactly = 1) { client.getStore(any()) }
         coVerify(exactly = 1) { client.getMenuItems(any()) }
     }
 
     @Test
-    fun `initial fetch shows loading and loading title while store request is in flight`() =
-        runTest {
-            val gate = CompletableDeferred<Unit>()
-            coEvery { client.getStore(storeId) } coAnswers {
-                gate.await()
-                Resource.Success(storeResponse(id = storeId))
-            }
-            givenMenu(Resource.Success(emptyList()))
-
-            val viewModel = createViewModel()
-
-            val state = viewModel.uiState.value
-            assertTrue(state.isLoading)
-            assertEquals(UiText.StringResource(R.string.loading), state.name)
-            gate.complete(Unit)
+    fun `initial fetch keeps loading until the store request finishes`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { client.getStore(storeId) } coAnswers {
+            gate.await()
+            Resource.Success(storeResponse(id = storeId, name = "Pizzeria"))
         }
+        givenMenu(Resource.Success(listOf(menuItemResponse(id = 1, category = "Pizza"))))
+
+        val viewModel = createViewModel()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isLoading)
+        assertEquals(UiText.Empty, state.name)
+        assertEquals(listOf(1L), state.menuItems.getValue("Pizza").map { it.id })
+        gate.complete(Unit)
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(UiText.PlainText("Pizzeria"), viewModel.uiState.value.name)
+    }
+
+    @Test
+    fun `menu is requested without waiting for the store`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { client.getStore(storeId) } coAnswers {
+            gate.await()
+            Resource.Success(storeResponse(id = storeId))
+        }
+        givenMenu(Resource.Success(emptyList()))
+
+        createViewModel()
+
+        coVerify(exactly = 1) { client.getMenuItems(storeId) }
+        gate.complete(Unit)
+    }
 
     @Test
     fun `store success keeps loading while menu request is in flight`() = runTest {
@@ -242,6 +255,22 @@ class StoreViewModelTest {
         assertEquals(UiText.PlainText(error.formatedMessage), state.generalError)
         assertFalse(state.isLoading)
         assertEquals(BigDecimal.ZERO, state.deliveryFee)
+        assertEquals(UiText.Empty, state.name)
+    }
+
+    @Test
+    fun `when both requests fail the store error is shown`() = runTest {
+        givenStore(Resource.Error(makaluError(httpCode = 500, message = "Store down")))
+        givenMenu(Resource.Error(makaluError(httpCode = 500, message = "Menu down")))
+
+        val viewModel = createViewModel()
+
+        val state = viewModel.uiState.value
+        assertEquals(
+            UiText.PlainText(makaluError(httpCode = 500, message = "Store down").formatedMessage),
+            state.generalError
+        )
+        assertFalse(state.isLoading)
     }
 
     @Test
