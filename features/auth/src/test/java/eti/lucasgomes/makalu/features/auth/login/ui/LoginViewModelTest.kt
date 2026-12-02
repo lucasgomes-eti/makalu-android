@@ -187,6 +187,17 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `login trims whitespace around the email`() = runTest {
+        coEvery { authClient.login(any()) } returns Resource.Success(tokenPair)
+        typeCredentials(email = " $VALID_EMAIL ")
+
+        viewModel.onAction(LoginAction.LoginClicked)
+
+        assertEquals(UiText.Empty, state.email.error)
+        coVerify(exactly = 1) { authClient.login(LoginRequest(VALID_EMAIL, VALID_PASSWORD)) }
+    }
+
+    @Test
     fun `login shows loading while the request is in flight`() = runTest {
         val gate = CompletableDeferred<Unit>()
         coEvery { authClient.login(any()) } coAnswers {
