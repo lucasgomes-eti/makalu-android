@@ -17,6 +17,37 @@ class ValidationRegexTest {
     }
 
     @Test
+    fun `email regex accepts dots in the local part`() {
+        assertTrue("john.doe@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex accepts plus addressing`() {
+        assertTrue("john+food@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex accepts top level domains longer than four letters`() {
+        assertTrue("john@example.online".matches(REGEX_EMAIL))
+        assertTrue("john@example.museum".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex rejects whitespace`() {
+        assertFalse("john doe@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex rejects more than one at sign`() {
+        assertFalse("john@@example.com".matches(REGEX_EMAIL))
+    }
+
+    @Test
+    fun `email regex rejects consecutive dots in the domain`() {
+        assertFalse("john@example..com".matches(REGEX_EMAIL))
+    }
+
+    @Test
     fun `email regex rejects an address without at sign`() {
         assertFalse("user.example.com".matches(REGEX_EMAIL))
     }

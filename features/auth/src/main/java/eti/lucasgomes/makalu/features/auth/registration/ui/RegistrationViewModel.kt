@@ -280,7 +280,7 @@ class RegistrationViewModel(
         val state = uiState.value
         val isStateValid =
             isNameValid(state.name.text) and
-                isEmailValid(state.email.text) and
+                isEmailValid(state.email.text.trim()) and
                 isPhoneNumberValid(state.phoneNumber.text) and
                 isPasswordValid(
                     state.password.text,
@@ -406,7 +406,7 @@ class RegistrationViewModel(
 
     private fun buildRegisterRequest(state: RegistrationUiState): RegisterRequest = RegisterRequest(
         name = state.name.text,
-        email = state.email.text,
+        email = state.email.text.trim(),
         phoneNumber = state.phoneNumber.text,
         password = state.password.text
     )

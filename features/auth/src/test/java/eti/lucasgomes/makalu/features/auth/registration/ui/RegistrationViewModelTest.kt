@@ -429,6 +429,17 @@ class RegistrationViewModelTest {
     }
 
     @Test
+    fun `create account trims whitespace around the email`() = runTest {
+        givenRegisterAndLoginSucceed()
+        fillForm(email = " $EMAIL ")
+
+        viewModel.onAction(RegistrationAction.CreateAccountClicked)
+
+        assertEquals(UiText.Empty, state.email.error)
+        coVerify(exactly = 1) { authClient.register(RegisterRequest(NAME, EMAIL, PHONE, PASSWORD)) }
+    }
+
+    @Test
     fun `create account shows loading while registering`() = runTest {
         val gate = CompletableDeferred<Unit>()
         coEvery { authClient.register(any()) } coAnswers
