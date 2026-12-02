@@ -58,6 +58,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import eti.lucasgomes.adress.ui.model.AddressAction
 import eti.lucasgomes.adress.ui.model.AddressUiState
 import eti.lucasgomes.makalu.components.appBars.ConfigureTopBar
+import eti.lucasgomes.makalu.components.banners.ErrorBanner
 import eti.lucasgomes.makalu.components.buttons.ExpressiveLoadingButton
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.adress.R
@@ -97,8 +98,9 @@ internal fun AddressScreen(uiState: AddressUiState, onAction: (AddressAction) ->
     }
 
     LaunchedEffect(uiState.location) {
-        cameraPositionState.position =
-            CameraPosition.fromLatLngZoom(uiState.location, 17f)
+        uiState.location?.let { location ->
+            cameraPositionState.position = CameraPosition.fromLatLngZoom(location, 17f)
+        }
     }
 
     ConfigureTopBar(stringResource(R.string.delivery_address))
@@ -109,6 +111,11 @@ internal fun AddressScreen(uiState: AddressUiState, onAction: (AddressAction) ->
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (uiState.generalError != UiText.Empty) {
+            ErrorBanner(uiState.generalError.asString()) {
+                onAction(AddressAction.DismissError)
+            }
+        }
         AnimatedVisibility(visible = uiState.isLocationProvided) {
             Text(stringResource(R.string.tap_do_get_current_location))
         }
@@ -140,7 +147,7 @@ internal fun AddressScreen(uiState: AddressUiState, onAction: (AddressAction) ->
                                 zoomGesturesEnabled = false
                             )
                         ) {
-                            Marker(state = uiState.marker)
+                            uiState.marker?.let { marker -> Marker(state = marker) }
                         }
                     } else {
                         Text(stringResource(R.string.tap_do_get_current_location))

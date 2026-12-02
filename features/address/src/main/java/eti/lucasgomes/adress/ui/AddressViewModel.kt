@@ -20,6 +20,7 @@ import eti.lucasgomes.makalu.components.ext.openApplicationSettings
 import eti.lucasgomes.makalu.components.ext.withViewModelScope
 import eti.lucasgomes.makalu.features.adress.R
 import eti.lucasgomes.makalu.shared.navigation.Navigator
+import eti.lucasgomes.makalu.shared.network.MakaluError
 import eti.lucasgomes.makalu.shared.network.onError
 import eti.lucasgomes.makalu.shared.network.onSuccess
 import eti.lucasgomes.makalu.shared.settings.Settings
@@ -74,6 +75,8 @@ class AddressViewModel(
             AddressAction.LocationSettingsPromptShown -> onLocationSettingsPromptShown()
 
             is AddressAction.LocationSettingsResult -> onLocationSettingsResult(action.enabled)
+
+            AddressAction.DismissError -> onDismissError()
         }
     }
 
@@ -144,7 +147,7 @@ class AddressViewModel(
 
     private fun onSaveAddressClicked() = withViewModelScope {
         if (_uiState.value.isLoading) return@withViewModelScope
-        _uiState.update { state -> state.copy(isLoading = true) }
+        _uiState.update { state -> state.copy(isLoading = true, generalError = UiText.Empty) }
         withValidUiState { request ->
             addressId?.let { id ->
                 updateAddress(request, id)
@@ -153,13 +156,8 @@ class AddressViewModel(
     }
 
     private suspend fun saveAddress(request: AddressRequest) {
-        addressClient.saveAddress(request).onError {
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = false,
-                    generalError = UiText.PlainText(it.formatedMessage)
-                )
-            }
+        addressClient.saveAddress(request).onError { error ->
+            showSaveError(error)
         }.onSuccess { response ->
             dataStore.updateData { settings ->
                 settings.copy(
@@ -173,14 +171,9 @@ class AddressViewModel(
     }
 
     private suspend fun updateAddress(request: AddressRequest, addressId: Long) {
-        addressClient.updateAddress(request, addressId).onError {
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = false,
-                    generalError = UiText.PlainText(it.formatedMessage)
-                )
-            }
-        }.onSuccess { response ->
+        addressClient.updateAddress(request, addressId).onError { error ->
+            showSaveError(error)
+        }.onSuccess {
             dataStore.updateData { settings ->
                 settings.copy(
                     addressName = addressLabel(request.street, request.number)
@@ -191,16 +184,23 @@ class AddressViewModel(
         }
     }
 
+    private fun showSaveError(error: MakaluError) {
+        _uiState.update { state ->
+            state.assignFieldErrors(error.fieldErrors).copy(
+                isLoading = false,
+                generalError = UiText.PlainText(error.formatedMessage)
+            )
+        }
+    }
+
     private suspend fun withValidUiState(block: suspend (AddressRequest) -> Unit) {
         val state = uiState.value
         val isStateValid =
             isZipCodeValid(state.zipCode.text) and isStreetValid(state.street.text) and
-                isLocationValid(
-                    state.location
-                )
+                isLocationValid(state.location)
 
-        if (isStateValid) {
-            block(buildAddressRequest(state))
+        if (isStateValid && state.location != null) {
+            block(buildAddressRequest(state, state.location))
         } else {
             _uiState.update { state -> state.copy(isLoading = false) }
         }
@@ -236,8 +236,8 @@ class AddressViewModel(
         return true
     }
 
-    private fun isLocationValid(location: LatLng): Boolean {
-        if (location.latitude == .0 || location.longitude == .0) {
+    private fun isLocationValid(location: LatLng?): Boolean {
+        if (location == null) {
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
@@ -249,16 +249,17 @@ class AddressViewModel(
         return true
     }
 
-    private fun buildAddressRequest(state: AddressUiState): AddressRequest = state.run {
-        AddressRequest(
-            zipCode = zipCode.text,
-            street = street.text,
-            number = number.text,
-            complement = complement.text,
-            longitude = location.longitude,
-            latitude = location.latitude
-        )
-    }
+    private fun buildAddressRequest(state: AddressUiState, location: LatLng): AddressRequest =
+        state.run {
+            AddressRequest(
+                zipCode = zipCode.text,
+                street = street.text,
+                number = number.text,
+                complement = complement.text,
+                longitude = location.longitude,
+                latitude = location.latitude
+            )
+        }
 
     private fun onGetCurrentLocationClicked(permissionGranted: Boolean) = withViewModelScope {
         if (permissionGranted) {
@@ -338,6 +339,15 @@ class AddressViewModel(
     private fun reverseGeocodeLocation(latitude: Double, longitude: Double) = withViewModelScope {
         _uiState.update { state -> state.copy(isLoading = true) }
         val response = addressClient.reverseGeocode(latitude, longitude)
+        if (response == null) {
+            _uiState.update { state ->
+                state.copy(
+                    isLoading = false,
+                    locationError = UiText.StringResource(R.string.address_lookup_failed)
+                )
+            }
+            return@withViewModelScope
+        }
         _uiState.update { state ->
             state.copy(
                 isLoading = false,
@@ -361,6 +371,10 @@ class AddressViewModel(
 
     private fun onPermissionRationaleDismissed() = withViewModelScope {
         _uiState.update { state -> state.copy(isPermissionRationaleDialogVisible = false) }
+    }
+
+    private fun onDismissError() = withViewModelScope {
+        _uiState.update { state -> state.copy(generalError = UiText.Empty) }
     }
 
     private fun onGoToSystemSettingsClicked() = withViewModelScope {
