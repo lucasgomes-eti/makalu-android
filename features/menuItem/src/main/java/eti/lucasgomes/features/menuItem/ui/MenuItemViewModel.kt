@@ -76,6 +76,7 @@ internal class MenuItemViewModel(
                     configurations = response.configurations.associate { config ->
                         Pair(
                             ConfigurationUiState(
+                                id = config.id,
                                 name = config.name,
                                 type = when (config.type) {
                                     MenuItemResponse.Configuration.Type.SINGLE_CHOICE ->
