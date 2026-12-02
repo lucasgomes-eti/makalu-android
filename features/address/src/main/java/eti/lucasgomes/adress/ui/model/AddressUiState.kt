@@ -15,7 +15,7 @@ data class AddressUiState(
     val street: TextFieldState = TextFieldState(),
     val number: TextFieldState = TextFieldState(),
     val complement: TextFieldState = TextFieldState(),
-    val location: LatLng = LatLng(.0, .0),
+    val location: LatLng? = null,
     val isLocationLoading: Boolean = false,
     val locationError: UiText = UiText.Empty,
     val isPermissionDeniedDialogVisible: Boolean = false,
@@ -24,18 +24,17 @@ data class AddressUiState(
     val generalError: UiText = UiText.Empty
 ) : TextFieldErrorsAssignable {
 
-    val marker: MarkerState
-        get() = MarkerState(position = location)
+    val marker: MarkerState?
+        get() = location?.let { MarkerState(position = it) }
 
     val isLocationProvided: Boolean
-        get() = location.latitude != .0
+        get() = location != null
 
-    override fun assignFieldErrors(
-        fieldErrors: List<MakaluError.FieldError>
-    ): TextFieldErrorsAssignable = fieldErrors.withFieldErrorsAsMap {
-        copy(
-            zipCode = zipCode.copy(error = getOrElse(::zipCode.name) { UiText.Empty }),
-            street = street.copy(error = getOrElse(::street.name) { UiText.Empty })
-        )
-    }
+    override fun assignFieldErrors(fieldErrors: List<MakaluError.FieldError>): AddressUiState =
+        fieldErrors.withFieldErrorsAsMap {
+            copy(
+                zipCode = zipCode.copy(error = getOrElse(::zipCode.name) { UiText.Empty }),
+                street = street.copy(error = getOrElse(::street.name) { UiText.Empty })
+            )
+        }
 }

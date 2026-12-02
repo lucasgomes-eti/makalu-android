@@ -31,6 +31,7 @@ import eti.lucasgomes.adress.ui.model.AddressAction
 import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.adress.R
 import eti.lucasgomes.makalu.shared.navigation.Navigator
+import eti.lucasgomes.makalu.shared.network.MakaluError
 import eti.lucasgomes.makalu.shared.network.Resource
 import eti.lucasgomes.makalu.shared.settings.Settings
 import eti.lucasgomes.makalu.testing.MainDispatcherRule
@@ -96,7 +97,7 @@ class AddressViewModelTest {
     private fun stubLocationFlow(
         latitude: Double = -23.5,
         longitude: Double = -46.6,
-        geocode: ReverseGeocodeResponse = ReverseGeocodeResponse()
+        geocode: ReverseGeocodeResponse? = ReverseGeocodeResponse()
     ) {
         stubLocationSettings(successfulTask(mockk()))
         stubCurrentLocation(successfulTask(location(latitude, longitude)))
@@ -185,7 +186,7 @@ class AddressViewModelTest {
         assertEquals(UiText.Empty, state.generalError)
         assertEquals("", state.zipCode.text)
         assertEquals("", state.street.text)
-        assertEquals(LatLng(0.0, 0.0), state.location)
+        assertNull(state.location)
     }
 
     @Test
@@ -424,6 +425,92 @@ class AddressViewModelTest {
     }
 
     @Test
+    fun `save failure assigns backend field errors to their fields`() = runTest {
+        stubLocationFlow()
+        coEvery { addressClient.saveAddress(any()) } returns Resource.Error(
+            makaluError(422, "Invalid", "MK-3").copy(
+                fieldErrors = listOf(
+                    MakaluError.FieldError("zipCode", "must not be blank"),
+                    MakaluError.FieldError("street", "too long")
+                )
+            )
+        )
+        val viewModel = createViewModel()
+        viewModel.obtainLocation()
+        viewModel.fillForm()
+
+        viewModel.onAction(AddressAction.SaveAddressClicked)
+
+        val state = viewModel.uiState.value
+        assertEquals(UiText.PlainText("must not be blank"), state.zipCode.error)
+        assertEquals(UiText.PlainText("too long"), state.street.error)
+        assertEquals(UiText.PlainText("MK-3 - Invalid"), state.generalError)
+    }
+
+    @Test
+    fun `update failure assigns backend field errors to their fields`() = runTest {
+        coEvery { addressClient.getSelfAddress() } returns Resource.Success(addressResponse(id = 7))
+        coEvery { addressClient.updateAddress(any(), any()) } returns Resource.Error(
+            makaluError(422, "Invalid", "MK-3").copy(
+                fieldErrors = listOf(MakaluError.FieldError("street", "too long"))
+            )
+        )
+        val viewModel = createViewModel()
+
+        viewModel.onAction(AddressAction.SaveAddressClicked)
+
+        assertEquals(UiText.PlainText("too long"), viewModel.uiState.value.street.error)
+    }
+
+    @Test
+    fun `save clears the previous general error`() = runTest {
+        stubLocationFlow()
+        coEvery { addressClient.saveAddress(any()) } returns
+            Resource.Error(makaluError(400, "Invalid", "MK-1"))
+        val viewModel = createViewModel()
+        viewModel.obtainLocation()
+        viewModel.fillForm()
+        viewModel.onAction(AddressAction.SaveAddressClicked)
+        val gate = CompletableDeferred<Unit>()
+        coEvery { addressClient.saveAddress(any()) } coAnswers {
+            gate.await()
+            Resource.Success(addressResponse())
+        }
+
+        viewModel.onAction(AddressAction.SaveAddressClicked)
+
+        assertEquals(UiText.Empty, viewModel.uiState.value.generalError)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `dismiss error clears the general error`() = runTest {
+        coEvery { addressClient.getSelfAddress() } returns
+            Resource.Error(makaluError(500, "Boom", "MK-5"))
+        val viewModel = createViewModel()
+
+        viewModel.onAction(AddressAction.DismissError)
+
+        assertEquals(UiText.Empty, viewModel.uiState.value.generalError)
+    }
+
+    @Test
+    fun `save accepts a location with a zero longitude`() = runTest {
+        stubLocationFlow(latitude = 51.47, longitude = .0)
+        coEvery { addressClient.saveAddress(any()) } returns Resource.Success(addressResponse())
+        val viewModel = createViewModel()
+        viewModel.obtainLocation()
+        viewModel.fillForm()
+
+        viewModel.onAction(AddressAction.SaveAddressClicked)
+
+        assertEquals(UiText.Empty, viewModel.uiState.value.locationError)
+        coVerify(exactly = 1) {
+            addressClient.saveAddress(match { it.latitude == 51.47 && it.longitude == .0 })
+        }
+    }
+
+    @Test
     fun `save with saved address puts the request to its id`() = runTest {
         coEvery { addressClient.getSelfAddress() } returns Resource.Success(addressResponse(id = 7))
         coEvery { addressClient.updateAddress(any(), any()) } returns Resource.Success(Unit)
@@ -526,6 +613,39 @@ class AddressViewModelTest {
         }
 
     @Test
+    fun `failed reverse geocode keeps the typed fields and says the lookup failed`() = runTest {
+        stubLocationFlow(geocode = null)
+        val viewModel = createViewModel()
+        viewModel.fillForm()
+
+        viewModel.obtainLocation()
+
+        val state = viewModel.uiState.value
+        assertEquals(LatLng(-23.5, -46.6), state.location)
+        assertEquals("01310100", state.zipCode.text)
+        assertEquals("Rua A", state.street.text)
+        assertEquals("42", state.number.text)
+        assertEquals("Apt 1", state.complement.text)
+        assertEquals(UiText.StringResource(R.string.address_lookup_failed), state.locationError)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `successful reverse geocode replaces every typed field`() = runTest {
+        stubLocationFlow(geocode = ReverseGeocodeResponse("04538133", "Rua B", "", ""))
+        val viewModel = createViewModel()
+        viewModel.fillForm()
+
+        viewModel.obtainLocation()
+
+        val state = viewModel.uiState.value
+        assertEquals("04538133", state.zipCode.text)
+        assertEquals("Rua B", state.street.text)
+        assertEquals("", state.number.text)
+        assertEquals("", state.complement.text)
+    }
+
+    @Test
     fun `reverse geocode shows loading while in flight`() = runTest {
         stubLocationFlow()
         val gate = CompletableDeferred<Unit>()
@@ -584,7 +704,7 @@ class AddressViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(UiText.StringResource(R.string.location_unavailable), state.locationError)
         assertFalse(state.isLocationLoading)
-        assertEquals(LatLng(0.0, 0.0), state.location)
+        assertNull(state.location)
         coVerify(exactly = 0) { addressClient.reverseGeocode(any(), any()) }
     }
 

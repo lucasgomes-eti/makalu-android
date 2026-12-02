@@ -6,13 +6,14 @@ import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.shared.network.MakaluError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddressUiStateTest {
 
     private fun AddressUiState.assign(vararg errors: MakaluError.FieldError) =
-        assignFieldErrors(errors.toList()) as AddressUiState
+        assignFieldErrors(errors.toList())
 
     @Test
     fun `location is not provided by default`() {
@@ -32,7 +33,19 @@ class AddressUiStateTest {
     fun `marker is positioned at the location`() {
         val state = AddressUiState(location = LatLng(-23.5, -46.6))
 
-        assertEquals(LatLng(-23.5, -46.6), state.marker.position)
+        assertEquals(LatLng(-23.5, -46.6), state.marker?.position)
+    }
+
+    @Test
+    fun `location on the equator and prime meridian is provided`() {
+        val state = AddressUiState(location = LatLng(.0, .0))
+
+        assertTrue(state.isLocationProvided)
+    }
+
+    @Test
+    fun `marker is absent without a location`() {
+        assertNull(AddressUiState().marker)
     }
 
     @Test
