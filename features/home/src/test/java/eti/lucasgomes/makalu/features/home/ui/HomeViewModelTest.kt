@@ -304,26 +304,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `auth clicked hides auth dialog and navigates to login`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onAction(HomeAction.AuthClicked)
-
-        assertFalse(viewModel.uiState.value.isAuthDialogVisible)
-        coVerify { navigator.navigate(Destination.Screen.Login) }
-    }
-
-    @Test
-    fun `auth dialog dismissed hides dialog without navigating`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onAction(HomeAction.AuthDialogDismissed)
-
-        assertFalse(viewModel.uiState.value.isAuthDialogVisible)
-        coVerify(exactly = 0) { navigator.navigate(any(), any()) }
-    }
-
-    @Test
     fun `category clicked selects only that category`() = runTest {
         val viewModel = createViewModel()
 

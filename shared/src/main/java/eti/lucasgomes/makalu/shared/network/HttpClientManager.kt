@@ -36,9 +36,13 @@ class HttpClientManager(
     private val logoutUseCase: LogoutUseCase
 ) {
 
+    @Volatile
     private var httpClient: HttpClient? = null
+    private val clientLock = Any()
 
-    fun getClient(): HttpClient = httpClient ?: createHttpClient().also { httpClient = it }
+    fun getClient(): HttpClient = httpClient ?: synchronized(clientLock) {
+        httpClient ?: createHttpClient().also { httpClient = it }
+    }
 
     private fun createHttpClient(): HttpClient {
         return HttpClient(Android) {
@@ -130,8 +134,10 @@ class HttpClientManager(
     }
 
     private fun refreshHttpClient() {
-        httpClient?.close()
-        httpClient = createHttpClient()
+        val previousClient = synchronized(clientLock) {
+            httpClient.also { httpClient = createHttpClient() }
+        }
+        previousClient?.close()
     }
 
     suspend inline fun <reified T> withApiResource(

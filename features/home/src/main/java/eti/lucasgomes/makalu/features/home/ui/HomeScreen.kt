@@ -55,7 +55,6 @@ import eti.lucasgomes.makalu.components.dsl.UiText
 import eti.lucasgomes.makalu.features.home.R
 import eti.lucasgomes.makalu.features.home.ui.components.LoadingStoresListItem
 import eti.lucasgomes.makalu.features.home.ui.components.NoStoresListItem
-import eti.lucasgomes.makalu.features.home.ui.components.RequireAuthDialog
 import eti.lucasgomes.makalu.features.home.ui.components.StoreListItem
 import eti.lucasgomes.makalu.features.home.ui.model.CategoryUiState
 import eti.lucasgomes.makalu.features.home.ui.model.HomeAction
@@ -69,12 +68,6 @@ internal fun HomeScreen(uiState: HomeUiState, onAction: (HomeAction) -> Unit) {
         icon = painterResource(R.drawable.search),
         contentDescription = stringResource(R.string.accessibility_search_store)
     ) { }
-    if (uiState.isAuthDialogVisible) {
-        RequireAuthDialog(
-            onDismissRequest = { onAction(HomeAction.AuthDialogDismissed) },
-            onConfirmation = { onAction(HomeAction.AuthClicked) }
-        )
-    }
     Column(
         Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp)

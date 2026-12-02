@@ -47,8 +47,6 @@ internal class HomeViewModel(
         when (action) {
             HomeAction.RefreshStores -> onRefreshStores()
             is HomeAction.StoreClicked -> onStoreClicked(action.id)
-            HomeAction.AuthClicked -> onAuthClicked()
-            HomeAction.AuthDialogDismissed -> onAuthDialogDismissed()
             is HomeAction.CategoryClicked -> onCategoryClicked(action.index)
             HomeAction.AddressClicked -> onAddressClicked()
         }
@@ -161,15 +159,6 @@ internal class HomeViewModel(
 
     private fun onStoreClicked(id: Long) = withViewModelScope {
         navigator.navigate(Destination.Screen.Store(id))
-    }
-
-    private fun onAuthClicked() = withViewModelScope {
-        _uiState.update { state -> state.copy(isAuthDialogVisible = false) }
-        navigator.navigate(Destination.Screen.Login)
-    }
-
-    private fun onAuthDialogDismissed() = withViewModelScope {
-        _uiState.update { state -> state.copy(isAuthDialogVisible = false) }
     }
 
     private fun onCategoryClicked(index: Int) {
