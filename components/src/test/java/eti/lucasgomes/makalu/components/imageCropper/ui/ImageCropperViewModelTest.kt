@@ -208,6 +208,7 @@ class ImageCropperViewModelTest {
     @Test
     fun `add image click shows the image picker`() = runTest {
         val viewModel = viewModel()
+        viewModel.awaitLoaded()
 
         viewModel.onAction(ImageCropperAction.AddImageClicked)
 
@@ -217,6 +218,7 @@ class ImageCropperViewModelTest {
     @Test
     fun `image picker dismissal hides the image picker`() = runTest {
         val viewModel = viewModel()
+        viewModel.awaitLoaded()
         viewModel.onAction(ImageCropperAction.AddImageClicked)
 
         viewModel.onAction(ImageCropperAction.ImagePickerDismissed)
@@ -353,6 +355,7 @@ class ImageCropperViewModelTest {
             }
             val launched = mutableListOf<Uri>()
             val viewModel = viewModel()
+            viewModel.awaitLoaded()
 
             viewModel.onAction(
                 ImageCropperAction.PermissionLauncherResultReceived(true) {
@@ -369,6 +372,7 @@ class ImageCropperViewModelTest {
     @Test
     fun `denied camera permission shows the permission dialog without capturing`() = runTest {
         val viewModel = viewModel()
+        viewModel.awaitLoaded()
 
         viewModel.onAction(ImageCropperAction.PermissionLauncherResultReceived(false) {})
 
@@ -379,6 +383,7 @@ class ImageCropperViewModelTest {
     @Test
     fun `permission dialog dismissal hides the dialog`() = runTest {
         val viewModel = viewModel()
+        viewModel.awaitLoaded()
         viewModel.onAction(ImageCropperAction.PermissionLauncherResultReceived(false) {})
 
         viewModel.onAction(ImageCropperAction.PermissionDeniedDialogDismissed)
@@ -389,6 +394,7 @@ class ImageCropperViewModelTest {
     @Test
     fun `go to system settings hides the dialog and opens the app settings`() = runTest {
         val viewModel = viewModel()
+        viewModel.awaitLoaded()
         viewModel.onAction(ImageCropperAction.PermissionLauncherResultReceived(false) {})
 
         viewModel.onAction(ImageCropperAction.GoToSystemSettingsClicked)
